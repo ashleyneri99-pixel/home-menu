@@ -58,7 +58,22 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 @media(max-width:460px){.holiday-page{gap:16px}.holiday-hero{min-height:280px;border-radius:19px}.holiday-hero::before{background:linear-gradient(90deg,#27111bea,#2b14238a)}.holiday-tools{align-items:flex-start;flex-direction:column}.holiday-gallery,.holiday-checklist{grid-template-columns:1fr}.holiday-dish .recipe-photo{aspect-ratio:1.9}}
 
 .holiday-additions{margin-top:12px;padding-top:10px;border-top:1px solid #e9d5ce}.holiday-additions h5{margin:0 0 6px;font-size:.9rem;color:#734656}.holiday-addon-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}.holiday-addon-row small{display:block}.holiday-addon-actions{display:flex;flex-wrap:wrap;gap:6px}.holiday-addon-actions .action{min-height:34px;padding:4px 8px;font-size:.8rem}.recipe-related .recipe-link{display:block;text-align:left}.cookbook-addon{min-height:98px}
-.cloud-button{margin-left:10px;font-size:.78rem;white-space:nowrap}.cloud-dialog .status{min-height:1.5em}.top .wrap{flex-wrap:wrap}.cloud-dialog form{margin-top:10px}</style></head>
+.cloud-button{margin-left:10px;font-size:.78rem;white-space:nowrap}.cloud-dialog .status{min-height:1.5em}.top .wrap{flex-wrap:wrap}.cloud-dialog form{margin-top:10px}
+.recipe-photo{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:1.75;height:auto}
+.recipe-photo-tile{display:block;position:absolute;top:50%;left:0;width:100%;aspect-ratio:1;transform:translateY(-50%);background-size:400% 400%;background-repeat:no-repeat}
+.recipe-dialog>.recipe-photo{width:100%;height:clamp(190px,45vw,320px)}
+.cookbook-card .recipe-photo{width:100%;height:auto;aspect-ratio:1.55}
+.holiday-dish .recipe-photo{width:100%;height:auto;aspect-ratio:1.75;background-size:auto}
+.batch-card{overflow:hidden}.batch-card .recipe-photo{width:100%;aspect-ratio:1.9;height:auto;margin:0 0 12px;border-radius:14px}
+.holiday-custom{margin:9px 0}.holiday-section>#holiday-menu{margin-bottom:10px}.holiday-section .holiday-gallery+.action{margin-top:14px}
+.nutrition-panel{margin:14px 16px 2px;padding:12px;border:1px solid #ecd7db;border-radius:15px;background:#fff6ed}
+.nutrition-panel h3{font-size:1rem;margin:0 0 8px}.nutrition-panel p{margin:8px 0 0;font-size:.8rem}
+.nutrition-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.nutrition-item{min-width:0;display:grid;gap:2px;padding:7px 5px;border-radius:8px;background:#fff;color:#3c1428}
+.nutrition-item strong{font-size:1.08rem}.nutrition-item small{font-size:.71rem;overflow-wrap:anywhere}
+.book-design-cover{min-height:86px;display:grid;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(135deg,#efdad8,#f8eadc);color:#542b3b;font:1.13rem Georgia,serif}
+.book-method{white-space:pre-line}.recipe-block summary{cursor:pointer}.recipe-block label{display:grid;gap:6px;margin:10px 0}
+
+</style></head>
 <body>
 <header class="top"><div class="wrap"><button class="brand" id="homeButton" type="button" aria-label="К столу, открыть меню"><span class="brand-icon" id="brandIcon" aria-hidden="true"></span><span>к <em>столу</em></span></button><span class="saved" id="saved"><span id="saveIcon"></span><span id="savedText">Сохранение в браузере</span></span></div></header>
 <section class="hero"><img class="hero-media" src="menu-hero.webp" alt="" fetchpriority="high"><div class="wrap"><small class="date">14 декабря 2026 — 31 января 2027</small><h1>Домашнее<br>меню</h1><p>Меню на двоих, праздничный стол на шестерых и все покупки по плану.</p><div class="hero-actions" id="heroActions"></div></div></section>
@@ -234,7 +249,7 @@ function renderRecipeResults(){
 }
 function renderRecipes(){
  const search=el('input','search');search.type='search';search.placeholder='Найти рецепт';search.value=recipeQuery;search.setAttribute('aria-label','Поиск рецептов');
- search.addEventListener('input',()=>{recipeQuery=search.value;renderRecipeResults();});
+ search.addEventListener('input',()=>{recipeQuery=search.value;recipePage=0;renderRecipeResults();});
  app.append(sectionHead('Рецепты','Ингредиенты и шаги для блюд из меню.',search));const area=el('div');area.id='recipeResults';app.append(area);renderRecipeResults();
 }
 function render(){
@@ -339,12 +354,7 @@ function mealOptions(title){
 }
 const recipeDialog=document.createElement('dialog');recipeDialog.className='recipe-dialog';recipeDialog.setAttribute('aria-labelledby','recipe-dialog-title');document.body.append(recipeDialog);
 let portions=1, recipeChoice=0, modalTitle='',modalOptions=[], modalReturn=null;
-function photoFor(id){
- const i=images.indexOf(id);const sheet=['a','b','c'][Math.floor(i/16)];
- if(i<0||!sheet)return null;const p=el('div','recipe-photo');
- p.style.backgroundImage='url(menu-recipes-'+sheet+'.webp)';p.style.backgroundPosition=((i%4)*100/3)+'% '+((Math.floor(i/4)%4)*100/3)+'%';
- p.setAttribute('role','img');p.setAttribute('aria-label','Фото блюда: '+recipeData[id].title);return p;
-}
+
 const frac={'½':.5,'⅓':1/3,'⅔':2/3,'¼':.25,'¾':.75};
 function scalar(s){const c=s.at(-1),v=frac[c];if(v)return (parseFloat(s.slice(0,-1).replace(',','.'))||0)+v;return Number(s.replace(',','.'));}
 function decimal(n){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:n<1?2:1,useGrouping:false}).format(n);}
@@ -381,18 +391,20 @@ function paintRecipe(){
  if(modalOptions.length>1){const group=el('div','chips recipe-choices');for(const [i,o] of modalOptions.entries()){
   const b=btn(recipeData[o.id].title,'chip',()=>{recipeChoice=i;paintRecipe();});b.setAttribute('aria-pressed',String(i===recipeChoice));group.append(b);
  }recipeDialog.append(group);}
- const image=photoFor(r.id);if(image)recipeDialog.append(image);
+ const image=catalogImage(r.id);if(image)recipeDialog.append(image);recipeDialog.append(makeNutrition(r));
  const body=el('div','recipe-content'),bar=el('div','recipe-bar');
  bar.append(adjust('Порции',portions,n=>{portions=n;paintRecipe();},1,100));
  if(soups.has(r.id)){bar.append(btn('Кастрюля 3 л','action soft',()=>{portions=8;paintRecipe();}));body.append(el('p','muted','Одна порция — тарелка. Кастрюля 3 л — примерно 8 порций.'));}
- else body.append(el('p','muted','Ориентир на одну порцию: '+r.yieldText+'.'));
- body.append(bar);
+ else if(!r.source)body.append(el('p','muted','Ориентир на одну порцию: '+r.yieldText+'.'));
+ if(!r.source)body.append(bar);
  const add=(name,ing,method)=>{
   const box=el('section','recipe-block');box.append(el('h3','',name));const ul=el('ul');
   for(const entry of ing)ul.append(el('li','',scaleLine(entry,portions)));
   box.append(ul,el('h3','','Приготовление'),el('p','',method));body.append(box);
  };
- add('Ингредиенты',r.ingredients,r.method);
+ if(r.source)body.append(bookRecipeInfo(r));
+ else add('Ингредиенты',r.ingredients,r.method);
+ body.append(addRecipeToMenu(r));
  const related=[...new Set([part?.with,...(opt.extras||[]).map(x=>linkedExtras[x])].filter(Boolean))];
  if(related.length){
   const links=el('section','recipe-block recipe-related');links.append(el('h3','','Отдельные рецепты'));
@@ -418,9 +430,9 @@ const holidayShopping={'bulk-6':130,'bulk-8':.07,'bulk-9':70,'bulk-11':45,'bulk-
 const overrides={'w1-2':[27,'шт'],'holiday-1':[4.5,'кг'],'holiday-3':[600,'г'],'holiday-5':[6,'шт'],'holiday-6':[10,'шт'],'holiday-7':[600,'г'],'holiday-8':[1.5,'кг'],'holiday-9':[1,'пучок'],'holiday-12':[3,'л'],'holiday-13':[300,'г'],'holiday-14':[2,'шт'],'bulk-10':[2,'л'],'bulk-27':[2,'банка'],'bulk-30':[350,'г'],'bulk-31':[1,'банка'],'bulk-32':[350,'г'],'bulk-34':[350,'г'],'bulk-35':[2,'упак']};
 const discrete=new Set(['шт','упак','банка','пачка','бутылка','буханка','пучок','головка','набор']);
 const itemIndex=new Map(entries.map(i=>[i.id,i]));
-let prepState={guests:6,targets:{},history:{},holidayAdditions:{}};
+let prepState={guests:6,targets:{},history:{},holidayAdditions:{},holidayDishes:{}};
 function safePlanner(p){
- const result={guests:6,targets:{},history:{},holidayAdditions:safeHolidayAdditions(p?.holidayAdditions)};if(!p||typeof p!=='object')return result;
+ const result={guests:6,targets:{},history:{},holidayAdditions:safeHolidayAdditions(p?.holidayAdditions),holidayDishes:safeHolidayDishes(p?.holidayDishes)};if(!p||typeof p!=='object')return result;
  if(Number.isInteger(p.guests)&&p.guests>=1&&p.guests<=60)result.guests=p.guests;
  for(const [id] of prepBatches){
   if(Number.isInteger(p.targets?.[id])&&p.targets[id]>=0&&p.targets[id]<=500)result.targets[id]=p.targets[id];
@@ -474,6 +486,7 @@ function formatDate(iso){return iso.split('-').reverse().join('.');}
 function prepCard(b){
  const [id,title,base,pack,recipeId,ingredients]=b, target=targetFor(b),done=crafted(b),total=Math.max(target,menuPrep.get(id)||0),left=Math.max(0,total-done);
  const card=el('article','sheet batch-card');
+ const photo=catalogImage(recipeId);if(photo)card.append(photo);
  const titleRow=el('div','batch-title');titleRow.append(el('h3','',title),btn('Рецепт','action soft',()=>openRecipe(title,[optionFor(recipeId)])));card.append(titleRow);
  card.append(adjust('Сделать штук',target,n=>{prepState.targets[id]=n;persist();render();},0,500));
  const more=btn('+ 1 порция ('+pack+' шт.)','action soft',()=>{prepState.targets[id]=Math.min(500,target+pack);persist();render();});card.append(more);
@@ -546,7 +559,7 @@ function holidayRecipeLink(i,classes='recipe-link'){
 }
 function holidayCard(i,row){
  const [name,cook,serve]=row,a=el('article','sheet holiday-dish'),body=el('div','holiday-dish-info'),h=el('h4');
- const photo=photoFor(holidayRecipeIds[i]);
+ const photo=catalogImage(holidayRecipeIds[i]);
  if(photo){photo.setAttribute('aria-label','Фото блюда: '+name);a.append(photo);}
  h.append(holidayRecipeLink(i));body.append(h);
  if(prepState.guests===6)body.append(el('p','',i===0?'Приготовь около 2,6 кг сырой курицы на два дня. Гарнир выбери отдельно в плане подачи.':cook),el('p','holiday-dish-serving',serve));
@@ -566,7 +579,7 @@ const originalMenuRender=renderMenu;
 renderMenu=function(){
  originalMenuRender();
  for(const [i,tile] of Array.from(app.querySelectorAll('.day-meal')).entries()){
-  const entry=menuAt(slotId(week,day,i)),title=entry.title,options=menuOptions(title);
+  const entry=menuAt(slotId(week,day,i)),title=entry.title,options=menuOptions(title,entry.recipeId);
   if(title&&!fromHoliday.test(title))tile.querySelector('div').append(el('small','muted','Порций: '+entry.portions));
   if(!options.length)continue;
   const strong=tile.querySelector('strong'),b=recipeButton(title,options,'meal-action');strong.replaceWith(b);tile.style.cursor='pointer';tile.addEventListener('click',e=>{if(!b.contains(e.target))b.click();});
@@ -602,6 +615,8 @@ renderHoliday=function(){
   items.forEach(i=>grid.append(holidayCard(i,plan.holiday[i])));
   menu.append(el('h4','category',title),grid);
  }
+ if(holidayDishes(0).length){const more=el('div','holiday-gallery');for(const item of holidayDishes(0)){const c=el('article','sheet holiday-dish'),p=catalogImage(item.id),copy=el('div','holiday-dish-info');if(p)c.append(p);copy.append(recipeData[item.id]?recipeButton(item.title,[optionFor(item.id)]):el('strong','',item.title),el('p','muted',(item.portions??prepState.guests)+' порц.'));c.append(copy);more.append(c);}menu.append(el('h4','category','Добавленные блюда'),more);}
+ const addMain=btn('+ Добавить блюдо','action',()=>customHolidayEditor(0,-1,addMain));addMain.setAttribute('aria-label','Добавить блюдо на новогодний стол');menu.append(addMain);
  page.append(menu);
 
  const byDay=holidaySection('holiday-service','Что подаём по дням'),grid=el('div','holiday-service-grid');
@@ -611,7 +626,7 @@ renderHoliday=function(){
   for(const [i,meal] of items){
    const item=el('li');item.append(el('small','',meal),holidayRecipeLink(i));list.append(item);
   }
-  day.append(list,makeHolidayAdditions(dayIndex));grid.append(day);
+  day.append(list,holidayCustomPanel(dayIndex),makeHolidayAdditions(dayIndex));grid.append(day);
  }
  byDay.append(grid);page.append(byDay);
 
@@ -635,16 +650,33 @@ renderPrep=function(){
  for(const block of plan.prep)instructions.append(el('h3','category',block.title),table(block.table[0],block.table.slice(1)));app.append(instructions);
 };
 renderRecipeResults=function(){
- const target=document.getElementById('recipeResults');target.replaceChildren();const needle=recipeQuery.toLocaleLowerCase('ru').trim();
- const items=Object.values(recipeData).filter(r=>[r.title,...r.ingredients,r.method].join(' ').toLocaleLowerCase('ru').includes(needle));
- if(!items.length){target.append(el('p','notice','Рецепты не найдены.'));return;}
- const g=el('div','recipe-gallery');target.append(g);
- for(const r of items){const b=btn('','sheet cookbook-card',()=>openRecipe(r.title,[optionFor(r.id)]));b.setAttribute('aria-haspopup','dialog');
-  const ph=photoFor(r.id);if(ph)b.append(ph);if(r.kind)b.classList.add('cookbook-addon');b.append(el('span','cookbook-title',r.title),el('span','muted',soups.has(r.id)?'Порции и кастрюля 3 л':r.yieldText));g.append(b);
+ const target=document.getElementById('recipeResults');target.replaceChildren();
+ const controls=el('div','planner-bar'),group=el('select');group.setAttribute('aria-label','Категория рецептов');
+ for(const [key,title] of [['all','Все рецепты'],['home','Домашние'],['books','Из книг'],['side','Гарниры'],['sauce','Подливы']])option(group,key,title);
+ group.value=recipeGroup;group.addEventListener('change',()=>{recipeGroup=group.value;recipePage=0;renderRecipeResults();target.querySelector('select').focus();});
+ controls.append(group);target.append(controls);
+ const needle=recipeQuery.toLocaleLowerCase('ru').trim();
+ const listed=Object.values(recipeData).filter(r=>(recipeGroup==='all'||recipeGroup==='home'&&!r.source||recipeGroup==='books'&&r.source||r.kind===recipeGroup)&&
+  [r.title,r.source,r.kind,...r.ingredients].filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(needle));
+ if(!listed.length){target.append(el('p','notice',recipeGroup==='books'&&!cloudSession?'Войди через «Синхронизация», чтобы открыть свою книгу рецептов.':'Рецепты не найдены.'));return;}
+ const limit=30;recipePage=Math.min(recipePage,Math.ceil(listed.length/limit)-1);
+ const gallery=el('div','recipe-gallery');target.append(gallery);
+ for(const r of listed.slice(recipePage*limit,(recipePage+1)*limit)){
+  const b=btn('','sheet cookbook-card',()=>openRecipe(r.title,[optionFor(r.id)]));b.setAttribute('aria-haspopup','dialog');
+  const preview=catalogImage(r.id);
+  if(preview)b.append(preview);
+  else b.append(el('span','book-design-cover',r.kind||'Из книги'));
+  const info=el('span','muted',r.source||((r.kind==='side'||r.kind==='sauce')?accompanGroup[r.kind]:r.yieldText));
+  b.append(el('span','cookbook-title',r.title),info);gallery.append(b);
+ }
+ if(listed.length>limit){
+  const controls=el('div','planner-bar');
+  const back=btn('Назад','action soft',()=>{recipePage--;renderRecipeResults();target.scrollIntoView();});
+  const next=btn('Дальше','action soft',()=>{recipePage++;renderRecipeResults();target.scrollIntoView();});
+  back.disabled=recipePage===0;next.disabled=(recipePage+1)*limit>=listed.length;
+  controls.append(back,el('span','muted','Страница '+(recipePage+1)+' из '+Math.ceil(listed.length/limit)),next);target.append(controls);
  }
 };
-
-
 const mealNames=['Завтрак','Обед','Ужин'];
 const slotId=(w,d,m)=>[w,d,m].join('-');
 const originalMeals=new Map();
@@ -657,16 +689,16 @@ const originalTitles=new Set(Array.from(originalMeals.values(),meal=>meal.title)
 const menuTitles=new Set(['',...originalTitles,...recipeByTitle.keys()]);
 function safeMenu(raw){
  if(!raw||typeof raw!=='object')return {};
- return Object.fromEntries(Object.entries(raw).filter(([id,meal])=>originalMeals.has(id)&&meal&&menuTitles.has(meal.title)&&
+ return Object.fromEntries(Object.entries(raw).filter(([id,meal])=>originalMeals.has(id)&&meal&&(menuTitles.has(meal.title)||bookedRecipeId(meal.recipeId))&&
   Number.isInteger(meal.portions)&&meal.portions>=1&&meal.portions<=60));
 }
 let editedMenu={};
 try{editedMenu=safeMenu(JSON.parse(localStorage.getItem(key)||'{}').menu);}catch{}
 const menuAt=id=>editedMenu[id]||originalMeals.get(id);
-const menuOptions=title=>!title?[]:originalTitles.has(title)?mealOptions(title):[optionFor(recipeByTitle.get(title))];
+const menuOptions=(title,id)=>id?(recipeData[id]?[optionFor(id)]:[]):!title?[]:originalTitles.has(title)?mealOptions(title):recipeByTitle.has(title)?[optionFor(recipeByTitle.get(title))]:[];
 function setMeal(id,meal){
  const base=originalMeals.get(id);
- if(base.title===meal.title&&base.portions===meal.portions)delete editedMenu[id];
+ if(base.title===meal.title&&base.portions===meal.portions&&!meal.recipeId)delete editedMenu[id];
  else editedMenu[id]=meal;
 }
 function weekMeals(w){
@@ -696,7 +728,7 @@ function renderOverview(){
  });
 }
 function fillMenuCell(cell,id,description){
- const meal=menuAt(id),opts=menuOptions(meal.title),content=el('div','overview-cell');
+ const meal=menuAt(id),opts=menuOptions(meal.title,meal.recipeId),content=el('div','overview-cell');
  const edit=btn('Изменить','action soft overview-edit',()=>editMeal(id,description,edit));
  edit.setAttribute('aria-label','Изменить: '+description);edit.setAttribute('aria-haspopup','dialog');
  content.append(opts.length?recipeButton(meal.title,opts):el('strong','',meal.title||'Свободно'));
@@ -704,7 +736,7 @@ function fillMenuCell(cell,id,description){
   if(fromHoliday.test(meal.title))content.append(el('small','muted','Порции по плану «Новый год»'));
   else content.append(adjust('Порции: '+description,meal.portions,n=>{
    const focus=document.activeElement.getAttribute('aria-label');
-   setMeal(id,{title:meal.title,portions:n});
+   setMeal(id,{...meal,portions:n});
    saveMenu('Порции обновлены.');
    fillMenuCell(cell,id,description);
    const control=Array.from(cell.querySelectorAll('[aria-label]')).find(x=>x.getAttribute('aria-label')===focus&&!x.disabled);
@@ -747,7 +779,7 @@ function editMeal(id,description,trigger){
  swap.disabled=true;
  destination.addEventListener('change',()=>{swap.disabled=!destination.value;});
  const submit=el('button','action','Сохранить блюдо');submit.type='submit';
- form.addEventListener('submit',ev=>{ev.preventDefault();setMeal(id,{title:dish.value,portions:meal.portions});finish('Блюдо обновлено.');});
+ form.addEventListener('submit',ev=>{ev.preventDefault();const recipe=recipeData[recipeByTitle.get(dish.value)];setMeal(id,{title:dish.value,portions:meal.portions,...(recipe?.source?{recipeId:recipe.id}:{})});finish('Блюдо обновлено.');});
  const actions=el('div','overview-dialog-actions');actions.append(submit,btn('Закрыть','action soft',()=>editDialog.close()));
  form.append(heading,label('Блюдо',dish),actions,label('Куда перенести это блюдо',destination),swap);
  editDialog.replaceChildren(form);editDialog.showModal();
@@ -815,7 +847,7 @@ for(const [name,[title,unit]] of Object.entries(freshMenuProducts)){
 }
 function addMenuIngredients(meal,w,sign,amounts,batches){
  if(fromHoliday.test(meal.title))return;
- const [recipe]=menuOptions(meal.title);if(!recipe)return;
+ const [recipe]=menuOptions(meal.title,meal.recipeId);if(!recipe)return;
  const batch=prepMenuUse[recipe.id];
  if(batch)batches.set(batch[0],(batches.get(batch[0])||0)+batch[1]*meal.portions*sign);
  if(!amounts)return;
@@ -853,6 +885,96 @@ function calculateMenu(){
 calculateMenu();
 
 
+
+const holidayCustomExtraItems=[
+ {id:'holiday-menu-toast',name:'Копчёная курица или ветчина',plan:'0 г',cat:'Добавленные блюда'},
+ {id:'holiday-menu-salmon',name:'Красная рыба',plan:'0 г',cat:'Добавленные блюда'},
+ {id:'holiday-menu-spread',name:'Плавленый сыр для тостов',plan:'0 г',cat:'Добавленные блюда'},
+ {id:'holiday-menu-lavash',name:'Лаваш',plan:'0 упак',cat:'Добавленные блюда'},
+ {id:'holiday-menu-curd',name:'Творог',plan:'0 г',cat:'Добавленные блюда'},
+ {id:'holiday-menu-sour',name:'Сметана',plan:'0 г',cat:'Добавленные блюда'}
+];
+const holidayMealAmountKeys={milk:'holiday-12',egg:'holiday-10',bread:'holiday-11',apple:'holiday-8',potato:'holiday-1',carrot:'holiday-2',beet:'holiday-3',cabbage:'holiday-menu-cabbage',squash:'holiday-5',cucumber:'holiday-7',pepper:'holiday-6',greens:'holiday-9',butter:'holiday-menu-butter'};
+const holidayMainStock={
+ cutlet:{'bulk-20':.135,'holiday-4':25,'holiday-11':.03,'bulk-8':.005},
+ tefteli:{'bulk-20':.15,'holiday-4':18,'holiday-2':.018,'bulk-25':20,'holiday-10':.14},
+ manty:{'bulk-20':.09,'bulk-4':.08,'holiday-4':60},
+ peppers:{'bulk-20':.088,'holiday-4':12,'holiday-2':.012,'holiday-6':1,'bulk-25':12,'bulk-9':4,'holiday-10':.1},
+ zucchini:{'bulk-20':.075,'holiday-4':10,'holiday-2':.01,'holiday-5':.5,'bulk-25':10,'holiday-10':.1},
+ 'терияки':{'bulk-16':.15,'holiday-2':.035,'holiday-4':35,'bulk-10':.023,'bulk-4':.05,'holiday-12':.085,'holiday-10':.15},
+ 'mince-pancakes':{'bulk-20':.14,'holiday-4':25,'bulk-4':.05,'holiday-12':.085,'holiday-10':.15,'bulk-8':.005},
+ 'curd-pancakes':{'holiday-menu-curd':120,'holiday-menu-sour':20,'bulk-4':.05,'holiday-12':.085,'holiday-10':.15}
+};
+function safeHolidayDishes(value){
+ const result={};
+ for(let day=0;day<3;day++){
+  if(!Array.isArray(value?.[day]))continue;
+  result[day]=value[day].slice(0,24).filter(x=>x&&typeof x.title==='string'&&
+   (Object.hasOwn(recipeData,x.id)||bookedRecipeId(x.id))&&(x.portions===null||(Number.isInteger(x.portions)&&x.portions>=1&&x.portions<=60)));
+ }
+ return result;
+}
+function holidayDishes(day){return prepState.holidayDishes[day]??[];}
+function holidayDishStock(id){
+ if(holidayRecipes[id])return holidayRecipes[id].stock;
+ if(holidayMainStock[id])return holidayMainStock[id];
+ const portions=portionAmounts[id];if(!portions)return null;
+ return Object.fromEntries(Object.entries(portions).map(([name,value])=>{
+  if(/^\d+$/.test(name))return ['bulk-'+name,value];
+  const key=holidayMealAmountKeys[name]||(!name.includes('-')?'holiday-menu-'+name:name);
+  const factor=['beet','cabbage'].includes(name)?1000:name==='apple'?0.001:name==='cucumber'?150:1;
+  return [key,value*factor];
+ }));
+}
+function holidayCustomPanel(day){
+ const list=el('div','holiday-custom');
+ for(const [i,entry] of holidayDishes(day).entries()){
+  const row=el('div','holiday-addon-row'),info=el('div');
+  if(recipeData[entry.id])info.append(recipeButton(entry.title,[optionFor(entry.id)]));
+  else info.append(el('strong','',entry.title));
+  info.append(el('small','muted',(entry.portions??prepState.guests)+' порц.'));
+  if(!holidayDishStock(entry.id))info.append(el('small','muted','Продукты сверь по рецепту.'));
+  const edit=btn('Изменить','action soft',()=>customHolidayEditor(day,i,edit));
+  edit.setAttribute('aria-label','Изменить '+entry.title+' · '+festiveService[day][0]);row.append(info,edit);list.append(row);
+ }
+ const add=btn('+ Добавить блюдо','action soft',()=>customHolidayEditor(day,-1,add));
+ add.dataset.addHolidayDish=String(day);add.setAttribute('aria-label','Добавить блюдо · '+festiveService[day][0]);
+ add.disabled=holidayDishes(day).length>=24;list.append(add);return list;
+}
+function customHolidayEditor(day,index,trigger){
+ holidayEditReturn=trigger;
+ const items=holidayDishes(day).slice(),current=items[index],form=el('form'),filter=el('input'),dish=el('select'),portionsInput=el('input');
+ const heading=el('h3','','Блюдо · '+festiveService[day][0]);heading.id='holiday-edit-title';
+ const catalogue=Object.values(recipeData).sort((a,b)=>a.title.localeCompare(b.title,'ru'));
+ filter.type='search';filter.placeholder='Найти в каталоге';
+ function fillOptions(needle,selected){
+  dish.replaceChildren();const matches=catalogue.filter(r=>r.title.toLocaleLowerCase('ru').includes(needle));
+  if(!matches.length)option(dish,'','Ничего не найдено');
+  for(const r of matches)option(dish,r.id,r.title);
+  if(matches.some(r=>r.id===selected))dish.value=selected;
+  dish.disabled=!matches.length;
+ }
+ fillOptions('',current?.id);
+ filter.addEventListener('input',()=>fillOptions(filter.value.toLocaleLowerCase('ru').trim(),dish.value));
+ portionsInput.type='number';portionsInput.min='1';portionsInput.max='60';portionsInput.placeholder=String(prepState.guests);
+ portionsInput.value=current?.portions??'';
+ function finish(){
+  prepState.holidayDishes[day]=items;refreshHolidayShopping();persist();
+  holidayAdditionDialog.close();render();
+  holidayEditReturn=document.querySelector('[data-add-holiday-dish="'+day+'"]');holidayEditReturn?.focus({preventScroll:true});
+ }
+ form.addEventListener('submit',e=>{
+  e.preventDefault();const recipe=recipeData[dish.value],portions=portionsInput.value===''?null:Number(portionsInput.value);
+  if(!recipe||portions!==null&&(!Number.isInteger(portions)||portions<1||portions>60))return;
+  const entry={id:recipe.id,title:recipe.title,portions};if(index<0)items.push(entry);else items[index]=entry;finish();
+ });
+ const controls=el('div','overview-dialog-actions'),save=el('button','action','Сохранить');save.type='submit';controls.append(save);
+ if(current)controls.append(btn('Убрать','action soft',()=>{items.splice(index,1);finish();}));
+ controls.append(btn('Закрыть','action soft',()=>holidayAdditionDialog.close()));
+ form.append(heading,label('Поиск рецепта',filter),label('Блюдо из каталога',dish),label('Порции',portionsInput),controls);
+ holidayAdditionDialog.replaceChildren(form);holidayAdditionDialog.showModal();
+}
+
 const holidayExtraProducts=[
  {id:'holiday-menu-butter',name:'Сливочное масло',plan:'0 г',cat:'Гарниры и подливы'},
  {id:'holiday-menu-cabbage',name:'Капуста',plan:'0 г',cat:'Гарниры и подливы'}
@@ -868,9 +990,9 @@ function refreshHolidayShopping(){
    }
   }
  }
- holidayDefaults.forEach((original,day)=>{add(original,-1);add(holidayAdditions(day),1);});
+ holidayDefaults.forEach((original,day)=>{add(original,-1);add(holidayAdditions(day),1);for(const entry of holidayDishes(day)){for(const [id,qty] of Object.entries(holidayDishStock(entry.id)||{}))holidayExtraShopping.set(id,(holidayExtraShopping.get(id)||0)+qty*(entry.portions??prepState.guests));}});
  const group=plan.groups.find(g=>g.id==='holiday');
- for(const item of holidayExtraProducts){
+ for(const item of [...holidayExtraProducts,...holidayCustomExtraItems]){
   const index=group.items.indexOf(item);
   if((holidayExtraShopping.get(item.id)||0)>1e-8){if(index<0)group.items.push(item);}
   else if(index>=0)group.items.splice(index,1);
@@ -932,6 +1054,99 @@ function editHolidayAddition(day,kind,index,trigger){
 }
 refreshHolidayShopping();
 
+
+
+const recipeNutrition={
+ 'терияки':[520,46,14,49],'mince-pancakes':[610,32,34,43],'curd-pancakes':[446,27,19,41],
+ borsch:[140,10,3,18],'meatball-soup':[205,10,11,17],'dumpling-soup':[168,13,5,17],
+ 'cheese-soup':[168,7,8,16],'cabbage-soup':[116,5,1,22],'chicken-soup':[136,12,3,16],
+ 'cabbage-salad':[295,17,11,32],cutlet:[378,24,27,12],tefteli:[375,29,26,7],
+ 'fried-meatballs':[365,24,27,8],manty:[526,24,21,63],navy:[650,48,25,68],goulash:[470,48,27,8],
+ 'pork-stew':[656,47,25,64],'bean-stew':[470,18,7,85],chop:[480,46,32,1],fish:[252,44,8,0],
+ grilled:[271,43,10,0],cream:[273,43,10,0],curry:[273,43,10,0],pasta:[639,54,20,68],plov:[611,48,15,75],
+ 'rice-chicken':[654,50,13,81],galushki:[590,62,10,62],'potato-fritters':[251,6,12,31],
+ 'veg-sticks':[201,7,9,24],lavash:[397,40,11,36],liver:[322,35,16,10],peppers:[270,17,17,15],
+ zucchini:[227,15,14,10],roast:[358,38,23,0],funchoza:[479,34,9,65],omelet:[203,14,15,3],
+ eggs:[207,13,15,5],curd:[243,27,8,20],'ham-toast':[318,17,15,32],'chicken-toast':[314,22,14,31],
+ 'fish-toast':[344,20,18,31],krab:[517,16,24,59],vinegret:[136,3,5,20],
+ 'holiday-funchoza':[146,2,5,23],mimosa:[197,12,12,10],plate:[342,18,19,25],drinks:[108,0,0,26],
+ 'side-mash':[344,8,9,59],'side-potatoes':[218,4,5,40],'side-buckwheat':[240,9,2,50],
+ 'side-rice':[255,5,1,56],'side-macaroni':[287,10,1,58],'side-cabbage':[66,1,5,5],
+ 'side-carrot':[74,1,5,7],'side-roast':[184,4,5,32],'sauce-tomato':[5,0,0,1],
+ 'sauce-cream':[166,2,15,7],'sauce-curry':[80,1,5,8],
+ 'serve-egg':[72,6,5,0],'serve-cream':[47,1,4,1],'serve-bread':[125,4,2,22]
+};
+const illustratedSides=['side-mash','side-potatoes','side-buckwheat','side-rice','side-macaroni','side-cabbage','side-carrot','side-roast',
+ 'sauce-tomato','sauce-cream','sauce-curry','serve-egg','serve-cream','serve-bread'];
+function bookedRecipeId(id){return typeof id==='string'&&/^book-(?:toc-)?\d+-(?:link-)?\d+(?:-\d+)?$/.test(id);}
+function makeNutrition(r){
+ const section=el('section','nutrition-panel');section.append(el('h3','','КБЖУ на 1 порцию'));
+ const data=r.macros??(recipeNutrition[r.id]?{v:recipeNutrition[r.id],note:'Ориентир по указанным ингредиентам'}:null);
+ if(!data){section.append(el('p','muted','В источнике нет надёжных данных на порцию.'));return section;}
+ const grid=el('div','nutrition-grid');
+ ['ккал','Белки, г','Жиры, г','Углеводы, г'].forEach((name,i)=>{
+  const item=el('span','nutrition-item');item.append(el('strong','',decimal(data.v[i])),el('small','',name));grid.append(item);
+ });
+ section.append(grid,el('p','muted',data.note));return section;
+}
+function catalogImage(id){
+ let index=illustratedSides.indexOf(id),file='menu-recipes-d.webp';
+ if(index<0){index=images.indexOf(id);file='menu-recipes-'+['a','b','c'][Math.floor(index/16)]+'.webp';}
+ if(index<0)return null;
+ const crop=el('div','recipe-photo'),tile=el('span','recipe-photo-tile');
+ crop.setAttribute('role','img');crop.setAttribute('aria-label','Фото блюда: '+recipeData[id].title);
+ tile.style.backgroundImage='url('+file+')';tile.style.backgroundPosition=(index%4)*100/3+'% '+(Math.floor(index/4)%4)*100/3+'%';
+ crop.append(tile);return crop;
+}
+function bookRecipeInfo(r){
+ const box=el('section','recipe-block');
+ box.append(el('p','muted',r.source+' · стр. '+r.page));
+ if(r.ingredients.length){
+  const list=el('ul');for(const ingredient of r.ingredients)list.append(el('li','',ingredient));
+  box.append(el('h3','','Ингредиенты по книге'),list);
+ }
+ if(r.method)box.append(el('h3','','Приготовление'),el('p','book-method',r.method));
+ if(r.link){
+  const link=el('a','','Открыть рецепт из исходного меню');link.href=r.link;link.target='_blank';link.rel='noopener noreferrer';box.append(link);
+ }
+ return box;
+}
+function addRecipeToMenu(r){
+ const details=el('details','recipe-block'),destination=el('select');
+ details.append(el('summary','','Добавить в общее меню'));destination.setAttribute('aria-label','День и приём пищи');
+ for(const [key] of originalMeals){
+  const [w,d,m]=key.split('-').map(Number);
+  option(destination,key,menuDate(w,d)+' · '+mealNames[m]+' — '+(menuAt(key).title||'свободно'));
+ }
+ const add=btn('Заменить блюдо','action',()=>{
+  const id=destination.value,original=menuAt(id);
+  setMeal(id,{title:r.title,portions:original.portions,...(r.source?{recipeId:r.id}:{})});
+  saveMenu('Блюдо обновлено.');details.append(el('p','status','Добавлено в меню.'));
+ });
+ details.append(label('День и приём пищи',destination),add);return details;
+}
+let recipeGroup='all',recipePage=0,catalogLoadedFor='';
+function safeBookList(value){
+ if(!Array.isArray(value))return [];
+ return value.filter(r=>r&&bookedRecipeId(r.id)&&typeof r.title==='string'&&typeof r.source==='string'&&Array.isArray(r.ingredients)&&typeof r.method==='string')
+  .slice(0,700).map(r=>({...r,link:/^https:\/\/club\.goslim\.pro\/recipes\/\d+\/$/.test(r.link||'')?r.link:'',kind:r.kind||'Из книг'}));
+}
+function installBookList(value){
+ const books=safeBookList(value);
+ for(const r of books){recipeData[r.id]=r;if(!recipeByTitle.has(r.title))recipeByTitle.set(r.title,r.id);menuTitles.add(r.title);}
+ return books.length;
+}
+async function loadPrivateRecipes(){
+ if(!cloudSession?.uid||catalogLoadedFor===cloudSession.uid)return;
+ const uid=cloudSession.uid,storage=key+'-recipe-library';
+ const cached=readCloud(storage);
+ if(cached?.uid===uid)installBookList(cached.recipes);
+ try{
+  const [row]=await cloudRequest('/rest/v1/recipe_library?owner_id=eq.'+encodeURIComponent(uid)+'&select=recipes');
+  if(row&&cloudSession?.uid===uid){installBookList(row.recipes);writeCloud(storage,{uid,recipes:row.recipes});}
+  catalogLoadedFor=uid;if(tab==='recipes'||tab==='overview'||tab==='holiday')render();
+ }catch{}
+}
 
 const cloudConfig={url:'https://mqfjudupqpcayjkoernk.supabase.co',key:'sb_publishable_MgH9LO0mxm9AcuvuS47dTA_RGzAblqQ'};
 const syncMetaKey=key+'-sync-v1';
@@ -1030,6 +1245,7 @@ async function syncCloud(create=false){
  runningCloud=true;syncButton.disabled=true;
  const epoch=sessionEpoch;
  try{
+  loadPrivateRecipes();
   const uid=cloudSession.uid,path='/rest/v1/menu_sync?owner_id=eq.'+encodeURIComponent(uid);
   for(let turn=0;turn<4;turn++){
    const [row]=await cloudRequest(path+'&select=payload,revision,updated_at');
@@ -1116,6 +1332,7 @@ async function acceptCloudLink(){
  }catch{cloudMessage='Ссылка недействительна. Запроси новую.';showCloud();}
 }
 acceptCloudLink();
+loadPrivateRecipes();
 
 render();
 </script></body></html>
