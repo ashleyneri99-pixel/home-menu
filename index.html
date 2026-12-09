@@ -58,7 +58,7 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 @media(max-width:460px){.holiday-page{gap:16px}.holiday-hero{min-height:280px;border-radius:19px}.holiday-hero::before{background:linear-gradient(90deg,#27111bea,#2b14238a)}.holiday-tools{align-items:flex-start;flex-direction:column}.holiday-gallery,.holiday-checklist{grid-template-columns:1fr}.holiday-dish .recipe-photo{aspect-ratio:1.9}}
 
 .holiday-additions{margin-top:12px;padding-top:10px;border-top:1px solid #e9d5ce}.holiday-additions h5{margin:0 0 6px;font-size:.9rem;color:#734656}.holiday-addon-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}.holiday-addon-row small{display:block}.holiday-addon-actions{display:flex;flex-wrap:wrap;gap:6px}.holiday-addon-actions .action{min-height:34px;padding:4px 8px;font-size:.8rem}.recipe-related .recipe-link{display:block;text-align:left}.cookbook-addon{min-height:98px}
-</style></head>
+.cloud-button{margin-left:10px;font-size:.78rem;white-space:nowrap}.cloud-dialog .status{min-height:1.5em}.top .wrap{flex-wrap:wrap}.cloud-dialog form{margin-top:10px}</style></head>
 <body>
 <header class="top"><div class="wrap"><button class="brand" id="homeButton" type="button" aria-label="К столу, открыть меню"><span class="brand-icon" id="brandIcon" aria-hidden="true"></span><span>к <em>столу</em></span></button><span class="saved" id="saved"><span id="saveIcon"></span><span id="savedText">Сохранение в браузере</span></span></div></header>
 <section class="hero"><img class="hero-media" src="menu-hero.webp" alt="" fetchpriority="high"><div class="wrap"><small class="date">14 декабря 2026 — 31 января 2027</small><h1>Домашнее<br>меню</h1><p>Меню на двоих, праздничный стол на шестерых и все покупки по плану.</p><div class="hero-actions" id="heroActions"></div></div></section>
@@ -931,6 +931,191 @@ function editHolidayAddition(day,kind,index,trigger){
  holidayAdditionDialog.replaceChildren(form);holidayAdditionDialog.showModal();
 }
 refreshHolidayShopping();
+
+
+const cloudConfig={url:'https://mqfjudupqpcayjkoernk.supabase.co',key:'sb_publishable_MgH9LO0mxm9AcuvuS47dTA_RGzAblqQ'};
+const syncMetaKey=key+'-sync-v1';
+const sessionKey=key+'-session-v1';
+const syncButton=btn('Синхронизация','action soft cloud-button',()=>showCloud());
+document.getElementById('saved').after(syncButton);
+const cloudDialog=el('dialog','overview-dialog cloud-dialog');
+cloudDialog.setAttribute('aria-labelledby','cloud-title');document.body.append(cloudDialog);
+let cloudSession=readCloud(sessionKey),runningCloud=false,cloudTimer,cloudMessage='',sessionEpoch=0;
+let cloudBase=readCloud(syncMetaKey);
+function readCloud(entry){
+ try{return JSON.parse(localStorage.getItem(entry)||'null');}catch{return null;}
+}
+function writeCloud(entry,value){
+ try{if(value===null)localStorage.removeItem(entry);else localStorage.setItem(entry,JSON.stringify(value));}catch{}
+}
+function cloudStatus(text){
+ cloudMessage=text;
+ const live=cloudDialog.querySelector('[role="status"]');if(live)live.textContent=text;
+ if(cloudSession)savedText.textContent=text;
+}
+function cloudSnapshot(){
+ const rows=Object.fromEntries(Object.entries(safeRows(state.rows)).filter(([,row])=>Object.keys(row).length));
+ return {rows,planner:safePlanner(prepState),menu:safeMenu(editedMenu)};
+}
+function hydrateCloud(payload){
+ const rows=safeRows(payload.rows||{});state.rows=rows;
+ prepState=safePlanner(payload.planner);editedMenu=safeMenu(payload.menu);
+ calculateMenu();refreshHolidayShopping();previousPersist();
+ if(!app.contains(document.activeElement)||!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render();
+ else app.addEventListener('focusout',()=>setTimeout(()=>{if(!app.contains(document.activeElement))render();},0),{once:true});
+}
+function sameCloud(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameCloud(a[k],b[k]));
+}
+function mergeCloud(base,local,remote){
+ if(sameCloud(base,local))return remote;
+ if(sameCloud(base,remote)||sameCloud(local,remote))return local;
+ const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ if(record(local)&&record(remote)&&(base===undefined||record(base))){
+  return Object.fromEntries([...new Set([...Object.keys(base||{}),...Object.keys(remote),...Object.keys(local)])]
+   .map(k=>[k,mergeCloud(base?.[k],local[k],remote[k])]).filter(([,v])=>v!==undefined));
+ }
+ return local;
+}
+async function cloudRequest(path,options={}){
+ const {method='GET',body,authorized=path.startsWith('/rest/'),token}=options;
+ if(!cloudConfig)throw Error('Проект синхронизации ещё не подключён.');
+ const headers={apikey:cloudConfig.key,'Content-Type':'application/json',Accept:'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ if(authorized){
+  await freshSession();
+  if(!cloudSession?.access_token)throw Error('Войди в аккаунт ещё раз.');
+  headers.Authorization='Bearer '+cloudSession.access_token;
+  headers.Prefer='return=representation';
+ }
+ const response=await fetch(cloudConfig.url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok){
+  const error=Error(response.status===429?'Слишком много запросов. Попробуй чуть позже.':
+   response.status===403?'Этому аккаунту не предоставлен доступ к меню.':
+   path.startsWith('/auth/v1/otp')?'Не удалось отправить ссылку. Проверь, что почта совпадает с приглашением.': 
+   'Сервис синхронизации временно недоступен.');
+  error.status=response.status;throw error;
+ }
+ return data;
+}
+function setCloudSession(data){
+ cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at??Math.floor(Date.now()/1000)+data.expires_in,uid:data.user.id};
+ writeCloud(sessionKey,cloudSession);
+}
+async function freshSession(){
+ const saved=readCloud(sessionKey);
+ if(saved?.uid===cloudSession?.uid&&saved?.refresh_token)cloudSession=saved;
+ if(!cloudSession||cloudSession.expires_at>Date.now()/1000+60)return;
+ const token=cloudSession.refresh_token;
+ try{
+  const data=await cloudRequest('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:token}});
+  setCloudSession(data);
+ }catch(error){
+  const newer=readCloud(sessionKey);
+  if(newer?.uid===cloudSession.uid&&newer.refresh_token!==token){cloudSession=newer;return;}
+  throw error;
+ }
+}
+function scheduleCloud(delay=650){
+ if(!cloudSession||!cloudConfig)return;
+ clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>syncCloud(),delay);
+}
+async function syncCloud(create=false){
+ if(runningCloud||!cloudSession||!cloudConfig)return;
+ if(!navigator.onLine){cloudStatus('Без сети · сохранено на устройстве');return;}
+ runningCloud=true;syncButton.disabled=true;
+ const epoch=sessionEpoch;
+ try{
+  const uid=cloudSession.uid,path='/rest/v1/menu_sync?owner_id=eq.'+encodeURIComponent(uid);
+  for(let turn=0;turn<4;turn++){
+   const [row]=await cloudRequest(path+'&select=payload,revision,updated_at');
+   if(epoch!==sessionEpoch)return;
+   const local=cloudSnapshot(),base=cloudBase?.uid===uid?cloudBase.payload:undefined;
+   if(!row){
+    if(!create){cloudStatus('Облачной копии пока нет');break;}
+    try{await cloudRequest('/rest/v1/menu_sync',{method:'POST',body:{owner_id:uid,payload:local}});}
+    catch(error){if(error.status===409)continue;throw error;}
+    cloudBase={uid,payload:local};writeCloud(syncMetaKey,cloudBase);
+    if(!sameCloud(cloudSnapshot(),local))scheduleCloud(50);
+    cloudStatus('Синхронизировано');break;
+   }
+   const merged=base?mergeCloud(base,local,row.payload):row.payload;
+   if(!sameCloud(merged,row.payload)){
+    const changed=await cloudRequest(path+'&revision=eq.'+row.revision,{
+     method:'PATCH',body:{payload:merged,revision:row.revision+1,updated_at:new Date().toISOString()}
+    });
+    if(!changed.length)continue;
+   }
+   if(epoch!==sessionEpoch)return;
+   cloudBase={uid,payload:merged};writeCloud(syncMetaKey,cloudBase);
+   const newest=cloudSnapshot(),device=mergeCloud(local,newest,merged);
+   if(!sameCloud(newest,device))hydrateCloud(device);
+   if(!sameCloud(device,merged))scheduleCloud(50);
+   cloudStatus('Синхронизировано');break;
+  }
+ }catch(error){cloudStatus(error.message==='Failed to fetch'?'Нет связи · сохранено на устройстве':error.message);}
+ finally{runningCloud=false;syncButton.disabled=false;if(cloudDialog.open)paintCloud();}
+}
+function paintCloud(){
+ const title=el('h3','','Синхронизация'),status=el('p','status',cloudMessage);
+ title.id='cloud-title';status.setAttribute('role','status');
+ const close=btn('Закрыть','action soft',()=>cloudDialog.close());
+ cloudDialog.replaceChildren(title,status);
+ if(!cloudConfig){
+  cloudDialog.append(el('p','','Облачная база ещё не подключена.'),close);return;
+ }
+ if(cloudSession){
+  const actions=el('div','overview-dialog-actions');
+  actions.append(btn('Обновить сейчас','action',()=>syncCloud()),close);
+  if(cloudMessage==='Облачной копии пока нет')actions.prepend(btn('Перенести данные с этого устройства','action',()=>syncCloud(true)));
+  cloudDialog.append(el('p','muted','Правки в меню и отметки покупок сохраняются автоматически при наличии сети.'),actions);return;
+ }
+ const form=el('form'),input=el('input'),submit=el('button','action','Отправить ссылку');
+ submit.type='submit';input.required=true;input.type='email';input.autocomplete='email';
+ form.append(label('Почта',input));
+ const actions=el('div','overview-dialog-actions');actions.append(submit,close);form.append(actions);
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();submit.disabled=true;
+  try{
+   const email=input.value.trim();
+   const redirect=encodeURIComponent(location.origin+location.pathname);
+   await cloudRequest('/auth/v1/otp?redirect_to='+redirect,{method:'POST',body:{email,create_user:false}});
+   cloudStatus('Проверь почту. Открой ссылку из письма в браузере, в котором хочешь войти.');
+  }catch(error){cloudStatus(error.message);}
+  finally{submit.disabled=false;}
+ });
+ cloudDialog.append(form);
+}
+function showCloud(){paintCloud();cloudDialog.showModal();}
+const saveLocalWithPlan=persist;
+persist=function(){
+ saveLocalWithPlan();
+ if(cloudSession){cloudStatus('Сохранено на устройстве · отправляю…');scheduleCloud();}
+};
+window.addEventListener('online',()=>scheduleCloud(50));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleCloud(50);});
+if(cloudSession&&cloudConfig){scheduleCloud(50);setInterval(()=>{if(document.visibilityState==='visible')scheduleCloud(50);},25000);}
+
+async function acceptCloudLink(){
+ const fragment=new URLSearchParams(location.hash.slice(1)),token=fragment.get('access_token');
+ if(!token){
+  if(fragment.get('error_code')){history.replaceState(history.state,'',location.pathname+location.search);cloudMessage='Ссылка истекла. Запроси новую.';showCloud();}
+  return;
+ }
+ const type=fragment.get('type'),refresh=fragment.get('refresh_token');
+ history.replaceState(history.state,'',location.pathname+location.search);
+ if(!['invite','magiclink','signup','email'].includes(type)||!refresh)return;
+ try{
+  const user=await cloudRequest('/auth/v1/user',{token});
+  setCloudSession({user,access_token:token,refresh_token:refresh,expires_in:Number(fragment.get('expires_in'))||3600});
+  cloudMessage='Вход выполнен';showCloud();await syncCloud();
+ }catch{cloudMessage='Ссылка недействительна. Запроси новую.';showCloud();}
+}
+acceptCloudLink();
 
 render();
 </script></body></html>
