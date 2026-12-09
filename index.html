@@ -16,6 +16,7 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 
 .recipe-dialog{padding:0;border:1px solid var(--line);border-radius:24px;width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 26px);background:var(--surface);color:var(--ink);box-shadow:0 28px 98px #160a1580;overscroll-behavior:contain}.recipe-dialog::backdrop{background:#211018b8;backdrop-filter:blur(4px)}.recipe-head{display:flex;justify-content:space-between;align-items:start;gap:12px;padding:20px 22px 14px}.recipe-head h2{font-size:clamp(1.7rem,5vw,2.65rem);line-height:1.04}.recipe-kind{color:var(--wine);font-weight:750;font-size:.81rem;letter-spacing:.03em;display:block;margin-bottom:4px}.recipe-close{border:1px solid var(--line);border-radius:50%;width:40px;height:40px;background:var(--blush);color:var(--wine2);font-size:1.3rem;flex:none}.recipe-choices{padding:0 22px 10px}.recipe-photo{background-color:#5a2a3a;background-size:400% 400%;background-repeat:no-repeat;aspect-ratio:1/1;width:100%;overflow:hidden}.recipe-dialog .recipe-photo{max-width:230px;border-radius:16px;margin:0 auto 5px}.recipe-content{padding:7px 22px 23px}.recipe-content .muted{margin:5px 0}.recipe-content ul,.batch-card ul,.calc-changes ul{margin:6px 0 12px;padding-left:23px}.recipe-content li+li,.calc-changes li+li{margin-top:4px}.recipe-content h3{margin-top:8px;font-size:1rem;color:var(--wine2)}.recipe-block+.recipe-block{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.recipe-block p{margin:5px 0 0}.recipe-bar{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:8px 0 14px}.portion-step{display:flex;gap:6px;flex-direction:column;color:var(--muted);font-size:.84rem;font-weight:650}.stepper{display:flex;align-items:center;gap:3px}.stepper input{width:63px;text-align:center;padding:6px;appearance:textfield}.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{appearance:none}.step{background:var(--blush);color:var(--wine2);border:1px solid var(--line);border-radius:8px;width:39px;height:39px;font-size:1.15rem}.meal-action,.recipe-link{border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;padding:3px 4px;margin-left:-4px;font-weight:750}.meal-action:hover,.recipe-link:hover{background:var(--blush);color:var(--wine2)}.meal-action{display:block;width:100%}.planner-bar,.batch-title{display:flex;justify-content:space-between;gap:9px;align-items:center;flex-wrap:wrap;margin:8px 0 13px}.planner-bar p{color:var(--muted)}.batch-card{padding:13px}.batch-card>.action,.batch-progress{margin-top:8px}.batch-progress{font-weight:750;color:var(--wine2)}.batch-title h3{font-size:1.07rem}.prep-form{display:grid;grid-template-columns:1fr 1.15fr auto;gap:7px;align-items:end;margin:11px 0}.prep-form label{display:flex;flex-direction:column;min-width:0;gap:2px;color:var(--muted);font-size:.82rem;font-weight:650}.prep-form input{width:100%}.calc-changes{padding:10px 13px;margin:0 0 15px}.calc-changes summary{font-weight:700;color:var(--wine2);cursor:pointer}.calculated{grid-column:1/-1;color:var(--success);font-size:.82rem;font-weight:650}.recipe-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.cookbook-card{text-align:left;padding:0 0 9px;overflow:hidden}.cookbook-card:hover{border-color:#b67690}.cookbook-card .recipe-photo{aspect-ratio:1/1}.cookbook-title,.cookbook-card .muted{display:block;padding:0 9px}.cookbook-title{font-weight:750;margin:7px 0 1px}.week-tog td .recipe-link{font-weight:650}.batch-card li button{min-height:27px;padding:2px 6px;font-size:.78rem}
 @media(max-width:500px){.recipe-head{padding-inline:13px}.recipe-choices,.recipe-content{padding-inline:13px}.recipe-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.prep-form .action{grid-column:1/-1}.prep-form{grid-template-columns:1fr 1fr}.recipe-dialog .recipe-photo{max-width:195px}}
+.overview-week{margin:24px 0}.overview-week .table{overflow:visible}.overview-cell{display:grid;gap:7px;align-content:start}.overview-cell .recipe-link{text-align:left}.overview-cell .portion-step{margin:0}.overview-cell .portion-step>span{display:none}.overview-cell .stepper{width:max-content}.overview-cell .stepper input{width:3.1rem}.overview-edit{font-size:.8rem;justify-self:start;padding:5px 9px}.overview-dialog{width:min(92vw,460px);border:1px solid #dac4cb;border-radius:20px;background:#fffaf8;color:var(--ink);padding:24px}.overview-dialog::backdrop{background:#2d1226a0}.overview-dialog form,.overview-dialog label{display:grid;gap:8px}.overview-dialog form{gap:16px}.overview-dialog-actions{display:flex;gap:8px;flex-wrap:wrap}.overview-status{min-height:1.5em}.overview-week td{vertical-align:top}.overview-week th:not(:first-child){width:29%}
 </style></head>
 <body>
 <header class="top"><div class="wrap"><button class="brand" id="homeButton" type="button" aria-label="К столу, открыть меню"><span class="brand-icon" id="brandIcon" aria-hidden="true"></span><span>к <em>столу</em></span></button><span class="saved" id="saved"><span id="saveIcon"></span><span id="savedText">Сохранение в браузере</span></span></div></header>
@@ -31,7 +32,7 @@ const key='menu-winter-26-27-v1';
 const icons={brand:'M4 13h16M6 13a6 6 0 0 1 12 0M3 17h18M12 5V3M5 6l1.5 2M19 6l-1.5 2',save:'M6 12l4 4 8-8M12 22A10 10 0 1 0 12 2a10 10 0 0 0 0 20',shop:'M3 4h3l3 12h10l2-8H7M10 20h.01M18 20h.01',menu:'M5 4h14v16H5zM8 4v16M11 8h5M11 12h5M11 16h3',gift:'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-5 0-5-4-2-4 2 0 2 4 2 4Zm0 0c5 0 5-4 2-4-2 0-2 4-2 4Z',prep:'M4 6h16M6 6l1 14h10l1-14M9 6V3h6v3M10 10v6M14 10v6',recipes:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',sun:'M12 4v2M12 18v2M4 12h2M18 12h2M6.5 6.5 8 8m8 8 1.5 1.5m0-11L16 8m-8 8-1.5 1.5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',bowl:'M3 11h18a9 9 0 0 1-18 0ZM8 20h8M8 7c0-1 1-1 1-2m3 2c0-1 1-1 1-2m3 2c0-1 1-1 1-2',moon:'M20 15a8.6 8.6 0 0 1-11-11 8.6 8.6 0 1 0 11 11Z'};
 function icon(name){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','ico');svg.setAttribute('aria-hidden','true');path.setAttribute('d',icons[name]);svg.append(path);return svg;}
 const nav=document.getElementById('nav'), app=document.getElementById('main'), savedText=document.getElementById('savedText');
-const panels=[['menu','Меню','menu'],['shop','Покупки','shop'],['holiday','Новый год','gift'],['prep','Заготовки','prep'],['recipes','Рецепты','recipes']];
+const panels=[['menu','Меню','menu'],['overview','Общее меню','menu'],['shop','Покупки','shop'],['holiday','Новый год','gift'],['prep','Заготовки','prep'],['recipes','Рецепты','recipes']];
 const unitLabels={'кг':'кг','г':'г','л':'л','мл':'мл','шт':'шт.','упак':'упак.','банка':'банка','пачка':'пачка','бутылка':'бутылка','буханка':'буханка','пучок':'пучок','головка':'головка','набор':'набор'};
 const qtyPatterns=[[/килограмм|^кг\b|^кг(?:\s|[.,]|$)/u,'кг'],[/^г(?:\s|[.,]|$)|грамм/u,'г'],[/^л(?:\s|[.,]|$)|литр/u,'л'],[/^мл(?:\s|[.,]|$)|миллилитр/u,'мл'],[/^шт|штук/u,'шт'],[/^уп|упаков/u,'упак'],[/^бан/u,'банка'],[/^пач/u,'пачка'],[/^бут/u,'бутылка'],[/^бух/u,'буханка'],[/^пуч/u,'пучок'],[/^гол/u,'головка'],[/^наб/u,'набор']];
 function canonicalUnit(v){const s=String(v||'').trim().toLowerCase();return qtyPatterns.find(([pattern])=>pattern.test(s))?.[1]||'';}
@@ -43,7 +44,7 @@ function safeRows(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('В файле нет записей');
  const result={};
  for(const [id,value] of Object.entries(input)){
-  if(!ids.has(id)||!value||typeof value!=='object')continue;
+  if((!ids.has(id)&&!/^w[1-7]-menu-[a-z]+$/.test(id))||!value||typeof value!=='object')continue;
   const out={};
   for(const k of ['have','bought'])if(typeof value[k]==='boolean')out[k]=value[k];
   for(const k of ['qty','planQty','unit','price','planPrice','stock'])if(typeof value[k]==='string')out[k]=value[k].slice(0,80);
@@ -81,7 +82,7 @@ function label(text,input){const n=el('label','',text);n.append(input);return n;
 function option(select,v,text){const o=el('option','',text);o.value=v;select.append(o);}
 function setGroup(id){selected=id;mode='all';query='';render();}
 function exportState(){
- const b=new Blob([JSON.stringify({type:'home-menu',version:3,rows:state.rows,planner:prepState},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=el('a');
+ const b=new Blob([JSON.stringify({type:'home-menu',version:4,rows:state.rows,planner:prepState,menu:editedMenu},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=el('a');
  a.href=u;a.download='zakupki-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
  const m=document.getElementById('backupStatus');if(m)m.textContent='Копия записей скачана.';
 }
@@ -106,14 +107,14 @@ function renderShop(){
  const calc=el('div');calc.id='calc-area';section.append(calc);const list=el('div');list.id='items';section.append(list);
  const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
  const status=el('div','status');status.id='backupStatus';status.setAttribute('role','status');
- file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;try{if(f.size>2e6)throw new Error();const raw=JSON.parse(await f.text());if(raw.type!=='home-menu'||![1,2,3].includes(raw.version))throw new Error();state.rows={...state.rows,...safeRows(raw.rows)};if(raw.version===3)prepState=safePlanner(raw.planner);persist();render();const live=document.getElementById('backupStatus');if(live)live.textContent='Записи восстановлены.';status.textContent='Записи восстановлены.';}catch{status.textContent='Не получилось открыть копию. Выбери JSON, скачанный с сайта.';}finally{file.value='';}});
+ file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;try{if(f.size>2e6)throw new Error();const raw=JSON.parse(await f.text());if(raw.type!=='home-menu'||![1,2,3,4].includes(raw.version))throw new Error();state.rows={...state.rows,...safeRows(raw.rows)};if(raw.version>=3)prepState=safePlanner(raw.planner);if(raw.version===4){editedMenu=safeMenu(raw.menu);calculateMenu();}persist();render();const live=document.getElementById('backupStatus');if(live)live.textContent='Записи восстановлены.';status.textContent='Записи восстановлены.';}catch{status.textContent='Не получилось открыть копию. Выбери JSON, скачанный с сайта.';}finally{file.value='';}});
  const backup=el('div','backup');backup.append(btn('Скачать копию','action soft',exportState),btn('Загрузить копию','action soft',()=>file.click()),file);section.append(backup,status);
  grid.append(aside,section);app.append(grid);renderItems();summary();updateDynamic();
 }
 function renderItems(){
  const target=document.getElementById('items');target.replaceChildren();const groups=new Map(),find=query.trim().toLocaleLowerCase('ru');
  for(const item of currentGroup().items){const r=state.rows[item.id]||{};
-  if(mode==='need'&&(quantity(item).qty?missing(item,r)<=0:(r.bought||r.have))||mode==='have'&&!r.have||mode==='bought'&&!r.bought)continue;
+  if(mode==='need'&&((quantity(item).qty||menuShopping.has(item.id))?missing(item,r)<=0:(r.bought||r.have))||mode==='have'&&!r.have||mode==='bought'&&!r.bought)continue;
   if(![item.name,item.plan,item.cat].join(' ').toLocaleLowerCase('ru').includes(find))continue;
   if(!groups.has(item.cat))groups.set(item.cat,[]);groups.get(item.cat).push(item);
  }
@@ -158,7 +159,7 @@ function table(headers,rows){const wrap=el('div','sheet table'),t=el('table'),he
 }
 function photoBlock(cls,src,title,desc){const a=el('article','sheet '+cls),img=el('img'),copy=el('div');img.src=src;img.alt='';img.loading='lazy';copy.append(el('h3','',title));if(desc)copy.append(el('p','',desc));a.append(img,copy);return a;}
 function renderMenu(){
- const current=plan.weeks[week],select=el('select');select.setAttribute('aria-label','Выбрать неделю');
+ const current={...plan.weeks[week],days:weekMeals(week)},select=el('select');select.setAttribute('aria-label','Выбрать неделю');
  plan.weeks.forEach((w,i)=>option(select,String(i),w.title));select.value=String(week);
  select.addEventListener('change',()=>{week=Number(select.value);day=0;render();document.querySelector('[aria-label="Выбрать неделю"]').focus();});
  app.append(sectionHead('Меню на неделю','Завтрак и перекус по желанию. Выбери день, чтобы посмотреть блюда.',select));
@@ -198,7 +199,7 @@ function renderRecipes(){
 function render(){
  nav.replaceChildren();app.replaceChildren();
  for(const [id,text,svg] of panels){const b=btn(text,'',()=>{switchTab(id);nav.querySelector('[aria-current="page"]')?.focus();},svg);if(id===tab)b.setAttribute('aria-current','page');nav.append(b);}
- ({menu:renderMenu,shop:renderShop,holiday:renderHoliday,prep:renderPrep,recipes:renderRecipes})[tab]();
+ ({menu:renderMenu,overview:renderOverview,shop:renderShop,holiday:renderHoliday,prep:renderPrep,recipes:renderRecipes})[tab]();
 }
 const RECIPE_SOURCE="терияки|Блинчики с курицей терияки|3–4 блинчика|3–4 тонких блина;Куриная грудка — 150 г;Морковь — 35 г;Лук — 35 г;Соус терияки — 20–25 мл|Мелко нарежь курицу и лук, натри морковь. Обжарь овощи и курицу, влей терияки и выпари лишнюю жидкость. Разложи начинку по блинам, сверни и подрумянь. Готовые заготовки достаточно разогреть.\nmince-pancakes|Блинчики с мясом|3–4 блинчика|3–4 тонких блина;Фарш говядина + свинина — 130–150 г;Лук — 25 г;Масло — 1 ч. л.;Соль и перец|Обжарь мелко нарезанный лук и фарш, разбивая комочки лопаткой. Остуди начинку, заверни в блины и прогрей на сковороде.\ncurd-pancakes|Блинчики с творогом|3–4 блинчика|3–4 тонких блина;Творог — 110–130 г;Сметана — 20 г;Сахар или ваниль — по желанию|Разомни творог со сметаной. Разложи по блинам и заверни. Подавай со сметаной по желанию.\nborsch|Борщ|1 тарелка|Вода — 270 мл;Курица на кости — 50 г или свинина — 40 г;Картофель — 65–70 г;Капуста — 40 г;Свёкла — 40 г;Морковь и лук — по 15 г;Томатная паста — ½ ч. л.;Чеснок и соль|Свари бульон, добавь картофель и капусту. Припусти лук, морковь и свёклу с томатной пастой. Добавь зажарку, доведи овощи до мягкости, приправь чесноком.\nmeatball-soup|Суп с фрикадельками|1 тарелка|Вода — 270 мл;Фарш или заготовленные фрикадельки — 50 г;Картофель — 65–70 г;Лук и морковь — по 15 г;Вермишель — 5–7 г по желанию|Положи картофель, лук и морковь в воду и доведи до кипения. Добавь мелкие фрикадельки и довари. Вермишель добавь в конце по инструкции на пачке.\ndumpling-soup|Суп с клёцками|1 тарелка|Вода — 260–280 мл;Курица на кости — 50 г;Картофель — 60 г;Лук и морковь — по 15 г;Мука — 8–10 г;Взбитое яйцо — 1 ст. л.;Соль|Свари бульон, отдели мясо от кости. Добавь картофель, лук и морковь. Смешай муку и яйцо, опускай тесто в кипящий суп по половине чайной ложки. Верни курицу и довари клёцки.\ncheese-soup|Сырный суп с картофелем|1 тарелка|Вода — 250 мл;Картофель — 75 г;Лук и морковь — по 15 г;Плавленый сыр — 30 г;Готовая курица — 25 г по желанию|Отвари нарезанные овощи до мягкости. Раствори плавленый сыр, перемешай и добавь курицу, если хочется.\ncabbage-soup|Капустный суп с фасолью|1 тарелка|Вода — 250–280 мл;Картофель и капуста — по 60 г;Консервированная фасоль без жидкости — 40–45 г;Лук и морковь — по 15 г;Томатная паста — ½ ч. л.|Свари нарезанные овощи до мягкости, добавь фасоль и томатную пасту. Перемешай и прогрей.\nchicken-soup|Куриный суп с картофелем|1 тарелка|Вода — 320 мл;Курица — 50 г;Картофель — 70 г;Морковь и лук — по 20 г;Соль и зелень|Свари курицу, добавь нарезанные овощи и вари до мягкости. Приправь. Если суп уже готов, разогрей одну порцию.\ncabbage-salad|Салат из капусты, фасоли и яйца|1 тарелка|Капуста — 130 г;Морковь — 35 г;Консервированная фасоль без жидкости — 100–120 г;Яйцо — 1 шт.;Масло — 1 ч. л.;Соль|Нашинкуй капусту и натри морковь. Добавь фасоль, нарезанное варёное яйцо, соль и масло.\ncutlet|Домашние котлеты|2 котлеты|Фарш — 130–135 г;Лук — 25 г;Размоченный и отжатый хлеб — 13–15 г;Масло — 1 ч. л.;Соль и перец|Смешай фарш, тёртый лук и хлеб. Сформируй две котлеты и доведи до готовности на сковороде под крышкой. Если котлеты заготовлены, возьми две.\ntefteli|Тефтели в томатном соусе|3–4 тефтели|Фарш — 150 г;Лук и морковь — по 18 г;Болгарский перец — 20 г;Взбитое яйцо — 1–2 ч. л.;Томатная паста — 1 ч. л.;Вода — 70 мл;Приправы|Смешай фарш, яйцо, мелко нарезанные овощи и приправы. Сформируй шарики и потуши в воде с томатной пастой до готовности. Можно взять 3–4 готовые заготовки.\nfried-meatballs|Фрикадельки с пережаркой|1 порция|Фарш или готовые фрикадельки — 120–125 г;Лук и морковь — по 35 г;Масло — 1 ч. л.;Вода — 50 мл;Приправы|Обжарь измельчённый лук и тёртую морковь. Добавь мясные шарики и воду. Накрой и потуши до готовности.\nmanty|Манты|3–4 крупных манта|Мука — 80 г;Вода для теста — 38 мл;Фарш — 90 г;Лук — 60 г;Соль;Вода для пароварки|Замеси тесто, дай отдохнуть и раздели на 3–4 заготовки. Смешай фарш с мелко нарезанным луком, защипни манты и доведи до готовности на пару.\nnavy|Макароны по-флотски|1 тарелка|Сухие макароны — 80–90 г;Свинина или курица — 175–200 г;Лук — 35 г;Масло — 1 ч. л.;Соль и перец|Отвари макароны. Нарежь мясо мелким кубиком и приготовь с луком. Смешай и добавь 1–2 ст. л. воды от варки.\ngoulash|Гуляш из свинины|1 порция|Свинина — 180–200 г;Лук — 40 г;Томатная паста — 1½ ч. л.;Вода — 100–130 мл;Масло и приправы|Обжарь нарезанную свинину с луком. Добавь томатную пасту, воду и приправы. Туши под крышкой до мягкости.\npork-stew|Картошка со свининой|1 тарелка|Свинина — 150–170 г;Картофель — 280–320 г;Морковь и лук — по 35 г;Томатная паста — 1 ч. л.;Вода — 130–170 мл;Соль и перец|Обжарь свинину и лук, добавь морковь, картофель, пасту и воду. Туши под крышкой до мягкости мяса и картофеля.\nbean-stew|Картофельное рагу с фасолью|1 тарелка|Картофель — 250–300 г;Консервированная фасоль без жидкости — 125–150 г;Морковь и лук — по 35 г;Томатная паста — 1 ч. л.;Масло — 1 ч. л.;Вода — 100–130 мл|Припусти лук и морковь, добавь картофель, воду и томатную пасту. Туши до мягкости, затем вмешай фасоль и прогрей.\nchop|Свиная отбивная на гриле|1 отбивная|Свинина — 170–200 г;Масло — 1 ч. л.;Соль, перец и паприка|Отбей мясо до равномерной толщины. Смажь маслом, приправь и приготовь на гриле до готовности.\nfish|Минтай|1 порция|Минтай — 225–250 г;Масло — 1 ч. л.;Соль, перец и паприка|Обсуши рыбу, смажь маслом и приправь. Доведи до готовности на гриле или сковороде.\ngrilled|Курица на гриле|1 порция|Курица — 180–200 г;Масло — 1 ч. л.;Чеснок, паприка и соль|Нарежь курицу кусками одинаковой толщины, приправь и приготовь на гриле до полной готовности.\ncream|Курица в сливочном соусе|1 порция|Курица — 175–200 г;Сливки — 60–75 мл;Лук — 35 г;Вода — 30 мл;Масло и приправы|Приготовь курицу с луком на сковороде. Добавь сливки и воду, перемешай и протуши до готовности.\ncurry|Курица карри|1 порция|Курица — 175–200 г;Морковь — 45 г;Лук — 35 г;Карри — ½–1 ч. л.;Масло — 1 ч. л.;Вода — 60 мл|Обжарь курицу с луком и морковью. Добавь карри и воду, перемешай и протуши под крышкой.\npasta|Паста с курицей и плавленым сыром|1 тарелка|Сухие макароны — 75–90 г;Курица — 175–200 г;Плавленый сыр — 25–35 г;Лук — 35 г;Вода от макарон — 2–3 ст. л.;Масло и соль|Отвари макароны. Приготовь курицу с луком, вмешай сыр с водой от варки. Соедини с пастой и прогрей.\nplov|Ленивый плов с курицей|1 тарелка|Курица — 175–200 г;Рис сухой — 80–90 г;Морковь — 65 г;Лук — 40 г;Вода — по инструкции к рису;Масло и приправы|Обжарь курицу, лук и морковь. Добавь промытый рис, воду и приправы. Готовь под крышкой до мягкости риса.\nrice-chicken|Курица с рисом и овощами|1 тарелка|Курица — 175–200 г;Рис сухой — 80–90 г;Овощная смесь — 125–150 г;Масло — 1 ч. л.;Соль и специи|Отвари рис. Приготовь кусочки курицы на сковороде, затем добавь овощи. Перемешай с рисом и прогрей.\ngalushki|Галушки с курицей и фасолью|1 тарелка|Готовая курица — 150–175 г;Консервированная фасоль — 100 г;Мука — 50–60 г;Взбитое яйцо — ½ шт.;Вода — 1–2 ст. л.;Соль|Сделай мягкое тесто из муки, яйца, воды и соли. Отвари небольшие кусочки. Смешай с готовой курицей и фасолью и прогрей.\npotato-fritters|Картофельные оладьи|1 порция|Картофельное пюре — 150 г;Взбитое яйцо — примерно ⅓ шт.;Мука — 2 ч. л.;Зелень и масло|Смешай пюре с яйцом, мукой и зеленью. Сформируй оладьи и обжарь с двух сторон.\nveg-sticks|Овощные палочки|1 порция|Кабачок — 150 г;Морковь — 75 г;Яйцо — ½–1 шт.;Мука — 1–1½ ст. л.;Зелёный лук, специи и масло|Натри кабачок и отожми, добавь тёртую морковь, яйцо, муку, зелень и специи. Сформируй палочки и обжарь с двух сторон.\nlavash|Лаваш с курицей и капустой|1 рулет|Лаваш — ½–1 лист;Готовая курица — 110–130 г;Капуста — 70 г;Морковь — 25 г;Сметана — 1 ст. л.|Нашинкуй капусту, натри морковь и нарежь курицу. Добавь сметану, заверни всё в лаваш и подрумянь на сухой сковороде.\nliver|Куриная печень в сметане|1 порция|Куриная печень — 180–200 г;Лук — 40 г;Сметана — 1 ст. л.;Вода — 40 мл;Масло, соль и перец|Припусти лук. Добавь нарезанную печень, сметану и воду, потуши до готовности.\npeppers|Фаршированные перцы|1 крупный перец|Сладкий перец — 1 шт.;Фарш — 75–100 г;Лук и морковь — по 12 г;Мелко нарезанный болгарский перец — 12 г;Взбитое яйцо — 1 ч. л.;Томатная паста — ½–1 ч. л.;Соль и приправы|Смешай фарш, яйцо и нарезанные овощи. Наполни очищенный перец, добавь немного воды с томатной пастой и туши под крышкой до готовности начинки.\nzucchini|Фаршированные кабачки|1 средняя лодочка|Кабачок — ½ среднего;Фарш — 60–90 г;Лук и морковь — по 10 г;Мелко нарезанный болгарский перец — 10 г;Взбитое яйцо — 1 ч. л.;Соль и приправы|Убери часть мякоти, положи начинку из фарша, яйца и овощей. Готовь на пару или под крышкой с водой до готовности.\nroast|Курица с картофелем и овощами|1 тарелка|Курица на кости — 200–230 г;Картофель — 150 г;Морковь и лук вместе — 50–70 г;Масло — 1 ч. л.;Паприка, чеснок и соль|Приправь курицу и доведи до готовности на гриле или сковороде. Картофель, морковь и лук приготовь отдельно до мягкости, затем подрумянь. Если блюдо уже готово, разогрей одну порцию.\nfunchoza|Фунчоза с овощами и рубленой курицей|1 тарелка|Сухая фунчоза — 60–70 г;Курица — 125–150 г;Морковь, огурец и сладкий перец — по 35–45 г;Соевый соус — 1 ст. л.;Масло — 1 ч. л.|Приготовь фунчозу по упаковке, нарежь овощи тонкими полосками. Обжарь рубленую курицу до готовности. Смешай всё и приправь соевым соусом.\nomelet|Омлет с зеленью|1 порция|Яйца — 2 шт.;Молоко — 30 мл;Зелень — 5–10 г;Масло — 1 ч. л.;Соль|Взбей яйца с молоком и солью. Вылей на сковороду с маслом, добавь зелень и готовь под крышкой до схватывания.\neggs|Яичница с овощами|1 порция|Яйца — 2 шт.;Помидор или нашинкованная капуста — 70–100 г;Масло — 1 ч. л.;Соль и перец|Припусти овощи, добавь яйца и приготовь на сковороде. Приправь перед подачей.\ncurd|Творог или йогурт с яблоком|1 миска|Творог или йогурт — 150–170 г;Яблоко — ½–1 шт.;Корица по желанию|Нарежь яблоко и добавь к творогу или йогурту. По желанию посыпь корицей.\nham-toast|Тост с намазкой и ветчиной|2 тоста|Хлеб — 2 ломтика;Плавленый сыр — 25–30 г;Ветчина — 50–60 г;Огурец по желанию|Подрумянь хлеб, намажь плавленым сыром и добавь ветчину. По желанию положи огурец.\nchicken-toast|Тост с намазкой и копчёной курицей|2 тоста|Хлеб — 2 ломтика;Плавленый сыр — 25–30 г;Копчёная курица — 50–60 г;Огурец по желанию|Подрумянь хлеб, намажь сыром и положи нарезанную курицу. По желанию добавь огурец.\nfish-toast|Тост с намазкой и красной рыбой|2 тоста|Хлеб — 2 ломтика;Плавленый сыр — 25–30 г;Красная рыба — 50–60 г;Огурец или укроп по желанию|Подрумянь хлеб, намажь сыром и добавь рыбу. По желанию положи огурец или укроп.\nkrab|Крабовый салат с лапшой|1 праздничная порция|Сухая лапша быстрого приготовления — 40–55 г;Крабовые палочки — 80–85 г;Варёное яйцо — ⅔ шт.;Кукуруза без жидкости — 35–75 г;Огурец — 20–25 г;Майонез — 15–20 г|Приготовь лапшу и слей воду. Нарежь палочки и яйцо, огурец натри. Смешай с кукурузой и добавь майонез перед подачей.\nvinegret|Винегрет|1 праздничная порция|Свёкла — 45 г;Картофель — 35 г;Морковь — 20 г;Солёный огурец — 15–20 г;Горошек — 15 г;Масло — 1 ч. л.|Отвари и остуди овощи, нарежь кубиками. Добавь огурец, горошек и масло перед подачей.\nholiday-funchoza|Салат с фунчозой|1 праздничная порция|Сухая фунчоза — 20–22 г;Морковь, огурец и перец — по 25–30 г;Соевый соус и масло — по вкусу|Приготовь фунчозу по инструкции. Нарежь овощи тонкими полосками, смешай с лапшой и заправкой.\nmimosa|Мимоза|1 праздничная порция|Сайра или горбуша из банки без жидкости — 25–30 г;Картофель — 20–25 г;Морковь — 15–20 г;Варёное яйцо — ⅓ шт.;Майонез — 1–2 ч. л.|Разомни рыбу. Выложи слоями картофель, рыбу, морковь, натёртый белок и желток. Добавь немного майонеза между слоями.\nplate|Нарезка, фрукты и сладкое|1 праздничная порция|Твёрдый сыр — 40–50 г;Колбаса — 25–35 г;Овощи или солёные огурцы — 50 г;Фрукты, включая драгонфрут — 120–150 г;Конфеты или кусочек десерта — по желанию|Нарежь сыр, колбасу, овощи и фрукты. Выложи на тарелку, сладкое подай отдельно.\ndrinks|Напитки|1 стакан|Сок или вода — 200–250 мл|Охлади и разлей по стаканам перед подачей.";
 
@@ -331,13 +332,13 @@ function safePlanner(p){
 }
 try{const old=JSON.parse(localStorage.getItem(key)||'{}');prepState=safePlanner(old.planner);}catch{}
 const previousPersist=persist;
-persist=function(){state.planner=prepState;previousPersist();};
+persist=function(){state.planner=prepState;state.menu=editedMenu;previousPersist();};
 function quantity(i){if(overrides[i.id]){const [qty,unit]=overrides[i.id];return {qty,unit};}const a=planned(i.plan);return {qty:number(a.qty)??0,unit:a.unit};}
 function targetFor(b){return prepState.targets[b[0]]??b[2];}
 function crafted(b){return (prepState.history[b[0]]||[]).reduce((sum,r)=>sum+r.count,0);}
 function delta(i){
- let x=(holidayShopping[i.id]||0)*(prepState.guests-6)/6;
- for(const b of prepBatches){x+=(b[5][i.id]||0)*(Math.max(targetFor(b),crafted(b))-b[2])/b[2];}
+ let x=(menuShopping.get(i.id)||0)+(holidayShopping[i.id]||0)*(prepState.guests-6)/6;
+ for(const b of prepBatches){x+=(b[5][i.id]||0)*(Math.max(targetFor(b),crafted(b),menuPrep.get(b[0])||0)-b[2])/b[2];}
  return x;
 }
 function originalPlan(i,r){const q=quantity(i);const unit=r.unit||q.unit;return {value:number(r.planQty)??unitConversion(q.qty,q.unit,unit)??q.qty,unit};}
@@ -359,7 +360,7 @@ function owned(i,r){
  const boughtQty=number(r.qty);
  const explicit=(storeQty??0)+(boughtQty??0);
  const implicit=(r.have&&storeQty===null)||(r.bought&&boughtQty===null);
- return Math.max(explicit,implicit?original.value:0);
+ return Math.max(explicit,implicit?(i.id.includes('-menu-')?need(i,r):original.value):0);
 }
 function missing(i,r){return Math.max(0,Math.round((need(i,r)-owned(i,r))*100)/100);}
 const previousAmount=amount;
@@ -372,12 +373,13 @@ function needLabel(n,unit){return decimal(n)+(unit?' '+(unitLabels[unit]||unit):
 function isoToday(){const now=new Date(),date=new Date(now.getTime()-now.getTimezoneOffset()*60000);return date.toISOString().slice(0,10);}
 function formatDate(iso){return iso.split('-').reverse().join('.');}
 function prepCard(b){
- const [id,title,base,pack,recipeId,ingredients]=b, target=targetFor(b),done=crafted(b),left=Math.max(0,target-done);
+ const [id,title,base,pack,recipeId,ingredients]=b, target=targetFor(b),done=crafted(b),total=Math.max(target,menuPrep.get(id)||0),left=Math.max(0,total-done);
  const card=el('article','sheet batch-card');
  const titleRow=el('div','batch-title');titleRow.append(el('h3','',title),btn('Рецепт','action soft',()=>openRecipe(title,[optionFor(recipeId)])));card.append(titleRow);
  card.append(adjust('Сделать штук',target,n=>{prepState.targets[id]=n;persist();render();},0,500));
  const more=btn('+ 1 порция ('+pack+' шт.)','action soft',()=>{prepState.targets[id]=Math.min(500,target+pack);persist();render();});card.append(more);
- const stats=el('p','batch-progress','Сделано '+done+' из '+target+' · осталось '+left+' шт.');card.append(stats);
+ const stats=el('p','batch-progress','Сделано '+done+' из '+total+' · осталось '+left+' шт.');card.append(stats);
+ if(total>target)card.append(el('p','muted','С учётом общего меню нужно '+total+' шт.'));
  const trace=el('details','row-more');trace.append(el('summary','','Продукты на остаток'));const list=el('ul');
  for(const [iid,qty] of Object.entries(ingredients)){const i=itemIndex.get(iid),u=quantity(i).unit,v=qty/base*left;if(v>0){
   const r=state.rows[iid]||{},baseUnits=unitConversion(owned(i,r),originalPlan(i,r).unit,u)??0;
@@ -418,7 +420,7 @@ function recipeButton(title,opts,classes='recipe-link'){const b=btn(title,classe
 function decorateWeekTable(t,days){
  const rows=t.querySelectorAll('tbody tr');
  rows.forEach((tr,i)=>Array.from(tr.cells).slice(1).forEach((td,j)=>{
-  const title=days[i][j+1],options=mealOptions(title);
+  const title=days[i][j+1],options=menuOptions(title==='—'?'':title);
   if(options.length)td.replaceChildren(recipeButton(title,options));
  }));
  return t;
@@ -446,11 +448,12 @@ const originalMenuRender=renderMenu;
 renderMenu=function(){
  originalMenuRender();
  for(const [i,tile] of Array.from(app.querySelectorAll('.day-meal')).entries()){
-  const title=plan.weeks[week].days[day][i+1],options=mealOptions(title);
+  const entry=menuAt(slotId(week,day,i)),title=entry.title,options=menuOptions(title);
+  if(title&&!fromHoliday.test(title))tile.querySelector('div').append(el('small','muted','Порций: '+entry.portions));
   if(!options.length)continue;
   const strong=tile.querySelector('strong'),b=recipeButton(title,options,'meal-action');strong.replaceWith(b);tile.style.cursor='pointer';tile.addEventListener('click',e=>{if(!b.contains(e.target))b.click();});
  }
- const t=app.querySelector('.week-tog .table');if(t)decorateWeekTable(t,plan.weeks[week].days);
+ const t=app.querySelector('.week-tog .table');if(t)decorateWeekTable(t,weekMeals(week));
 };
 renderHoliday=function(){
  const count=adjust('Гостей за столом',prepState.guests,n=>{prepState.guests=n;persist();render();},1,60);
@@ -476,6 +479,208 @@ renderRecipeResults=function(){
   const ph=photoFor(r.id);if(ph)b.append(ph);b.append(el('span','cookbook-title',r.title),el('span','muted',soups.has(r.id)?'Порции и кастрюля 3 л':r.yieldText));g.append(b);
  }
 };
+
+
+const mealNames=['Завтрак','Обед','Ужин'];
+const slotId=(w,d,m)=>[w,d,m].join('-');
+const originalMeals=new Map();
+const fromHoliday=/новогодний стол|готовые фаршированные|готовая курица с картофелем|куриный суп от 31 декабря|замороженная 31 декабря/i;
+const recipeByTitle=new Map(Object.values(recipeData).map(r=>[r.title,r.id]));
+plan.weeks.forEach((wk,w)=>wk.days.forEach((row,d)=>mealNames.forEach((_,m)=>{
+ originalMeals.set(slotId(w,d,m),{title:row[m+1],portions:3});
+})));
+const originalTitles=new Set(Array.from(originalMeals.values(),meal=>meal.title));
+const menuTitles=new Set(['',...originalTitles,...recipeByTitle.keys()]);
+function safeMenu(raw){
+ if(!raw||typeof raw!=='object')return {};
+ return Object.fromEntries(Object.entries(raw).filter(([id,meal])=>originalMeals.has(id)&&meal&&menuTitles.has(meal.title)&&
+  Number.isInteger(meal.portions)&&meal.portions>=1&&meal.portions<=60));
+}
+let editedMenu={};
+try{editedMenu=safeMenu(JSON.parse(localStorage.getItem(key)||'{}').menu);}catch{}
+const menuAt=id=>editedMenu[id]||originalMeals.get(id);
+const menuOptions=title=>!title?[]:originalTitles.has(title)?mealOptions(title):[optionFor(recipeByTitle.get(title))];
+function setMeal(id,meal){
+ const base=originalMeals.get(id);
+ if(base.title===meal.title&&base.portions===meal.portions)delete editedMenu[id];
+ else editedMenu[id]=meal;
+}
+function weekMeals(w){
+ return plan.weeks[w].days.map((r,d)=>[r[0],...mealNames.map((_,m)=>menuAt(slotId(w,d,m)).title||'—')]);
+}
+const dateParts=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
+function menuDate(w,d){
+ const [date,dow]=plan.weeks[w].days[d][0].split(' '),[day,month]=date.split('.').map(Number);
+ return dateParts.format(new Date(2027,month-1,day))+' · '+dow;
+}
+let overviewWeek=-1;
+function renderOverview(){
+ const select=el('select');select.setAttribute('aria-label','Период общего меню');
+ option(select,'-1','Весь период');plan.weeks.forEach((wk,w)=>option(select,String(w),wk.title));
+ select.value=String(overviewWeek);
+ select.addEventListener('change',()=>{overviewWeek=Number(select.value);render();document.querySelector('[aria-label="Период общего меню"]').focus();});
+ app.append(sectionHead('Общее меню','Выбери день, чтобы изменить блюдо или число порций. Покупки пересчитаются автоматически.',select));
+ const status=el('p','status overview-status');status.id='menu-status';status.setAttribute('role','status');app.append(status);
+ plan.weeks.forEach((wk,w)=>{
+  if(overviewWeek!==-1&&overviewWeek!==w)return;
+  const section=el('section','overview-week'),grid=table(['День',...mealNames],weekMeals(w));
+  section.append(el('h3','category',wk.title),grid);app.append(section);
+  grid.querySelectorAll('tbody tr').forEach((row,d)=>{
+   row.cells[0].textContent=menuDate(w,d);
+   mealNames.forEach((name,m)=>fillMenuCell(row.cells[m+1],slotId(w,d,m),menuDate(w,d)+' · '+name));
+  });
+ });
+}
+function fillMenuCell(cell,id,description){
+ const meal=menuAt(id),opts=menuOptions(meal.title),content=el('div','overview-cell');
+ const edit=btn('Изменить','action soft overview-edit',()=>editMeal(id,description,edit));
+ edit.setAttribute('aria-label','Изменить: '+description);edit.setAttribute('aria-haspopup','dialog');
+ content.append(opts.length?recipeButton(meal.title,opts):el('strong','',meal.title||'Свободно'));
+ if(meal.title){
+  if(fromHoliday.test(meal.title))content.append(el('small','muted','Порции по плану «Новый год»'));
+  else content.append(adjust('Порции: '+description,meal.portions,n=>{
+   const focus=document.activeElement.getAttribute('aria-label');
+   setMeal(id,{title:meal.title,portions:n});
+   saveMenu('Порции обновлены.');
+   fillMenuCell(cell,id,description);
+   const control=Array.from(cell.querySelectorAll('[aria-label]')).find(x=>x.getAttribute('aria-label')===focus&&!x.disabled);
+   (control||cell.querySelector('input'))?.focus();
+  },1,60));
+ }
+ content.append(edit);cell.replaceChildren(content);
+}
+function saveMenu(message){
+ calculateMenu();persist();
+ const status=document.getElementById('menu-status');if(status)status.textContent=message;
+}
+const editDialog=el('dialog','overview-dialog');editDialog.setAttribute('aria-labelledby','edit-meal-title');
+document.body.append(editDialog);
+let editReturn;
+editDialog.addEventListener('close',()=>editReturn?.focus());
+function editMeal(id,description,trigger){
+ editReturn=trigger;
+ const meal=menuAt(id),form=el('form'),heading=el('h3','',description),dish=el('select'),destination=el('select');
+ heading.id='edit-meal-title';
+ option(dish,'','Оставить свободным');
+ for(const title of [...menuTitles].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ru')))option(dish,title,title);
+ dish.value=meal.title;
+ option(destination,'','Выбрать день и приём пищи');
+ for(const [key] of originalMeals){
+  if(key===id)continue;
+  const [w,d,m]=key.split('-').map(Number);
+  option(destination,key,menuDate(w,d)+' · '+mealNames[m]+' — '+(menuAt(key).title||'свободно'));
+ }
+ const finish=message=>{
+  editDialog.close();render();saveMenu(message);
+  editReturn=Array.from(app.querySelectorAll('.overview-edit')).find(x=>x.getAttribute('aria-label')===trigger.getAttribute('aria-label'));
+  editReturn?.focus();
+ };
+ const swap=btn('Поменять местами','action soft',()=>{
+  const target=destination.value;
+  if(!originalMeals.has(target)||target===id)return;
+  setMeal(id,menuAt(target));setMeal(target,meal);finish('Блюда поменялись местами.');
+ });
+ swap.disabled=true;
+ destination.addEventListener('change',()=>{swap.disabled=!destination.value;});
+ const submit=el('button','action','Сохранить блюдо');submit.type='submit';
+ form.addEventListener('submit',ev=>{ev.preventDefault();setMeal(id,{title:dish.value,portions:meal.portions});finish('Блюдо обновлено.');});
+ const actions=el('div','overview-dialog-actions');actions.append(submit,btn('Закрыть','action soft',()=>editDialog.close()));
+ form.append(heading,label('Блюдо',dish),actions,label('Куда перенести это блюдо',destination),swap);
+ editDialog.replaceChildren(form);editDialog.showModal();
+}
+
+// Per-serving shopping changes are measured against the original menu, preserving its bulk reserves.
+const freshMenuProducts={
+ milk:['Молоко','л',[1,1,1,1,1,1,1]],egg:['Яйца','шт',[2,2,3,2,2,2,2]],sour:['Сметана','г',[3,3,0,0,3,0,3]],
+ curd:['Творог','г',[4,0,2,3,0,3,0]],bread:['Хлеб','буханка',[7,6,5,5,5,5,5]],apple:['Яблоки','г',[8,7,0,6,6,6,6]],
+ toast:['Копчёная курица или ветчина','г',[9,8,6,7,7,7,7]],salmon:['Красная рыба','г',[10,0,0,0,0,8,0]],
+ spread:['Плавленый сыр для тостов','г',[6,5,4,4,4,4,4]],potato:['Картофель','кг',[11,9,8,8,8,9,8]],
+ carrot:['Морковь','кг',[12,10,0,9,9,10,9]],beet:['Свёкла','кг',[13,0,0,10,0,11,0]],cabbage:['Капуста','кг',[14,11,7,11,10,12,10]],
+ squash:['Кабачки','шт',[0,12,0,0,11,0,0]],cucumber:['Огурец','шт',[0,0,0,0,0,0,11]],
+ pepper:['Сладкий перец','шт',[0,0,0,0,0,0,12]],greens:['Зелень','пучок',[0,13,0,0,0,0,0]],
+ lavash:['Лаваш','упак',[0,0,0,0,0,0,0]],butter:['Сливочное масло','г',[0,0,0,0,0,0,0]]
+};
+const portionAmounts={
+ borsch:{17:.05,potato:.07,cabbage:.04,beet:.04,carrot:.015,14:.015,9:3},
+ 'meatball-soup':{potato:.07,carrot:.015,14:.015,3:.006},
+ 'dumpling-soup':{17:.05,potato:.06,carrot:.015,14:.015,4:.009,egg:.33},
+ 'cheese-soup':{potato:.075,carrot:.015,14:.015,35:30/180},
+ 'cabbage-soup':{potato:.06,cabbage:.06,carrot:.015,14:.015,5:.17,9:3},
+ 'chicken-soup':{17:.05,potato:.07,carrot:.02,14:.02},
+ 'cabbage-salad':{cabbage:.13,carrot:.035,5:.44,egg:1,8:.005},
+ 'fried-meatballs':{carrot:.035,14:.035,8:.005},
+ navy:{3:.085,19:.185,14:.035,8:.005},goulash:{19:.19,14:.04,9:9},
+ 'pork-stew':{19:.16,potato:.3,carrot:.035,14:.035,9:6},'bean-stew':{potato:.275,5:.55,carrot:.035,14:.035,9:6,8:.005},
+ chop:{19:.185,8:.005},fish:{22:.24,8:.005},grilled:{16:.19,8:.005},
+ cream:{16:.185,36:67,14:.035},curry:{16:.185,carrot:.045,14:.035,8:.005},
+ pasta:{3:.083,16:.185,37:30,14:.035},plov:{16:.185,1:.085,carrot:.065,14:.04},
+ 'rice-chicken':{16:.185,1:.085,23:.138,8:.005},galushki:{16:.16,5:.4,4:.055,egg:.5},
+ 'potato-fritters':{potato:.13,milk:.02,egg:.33,4:.01},'veg-sticks':{squash:.5,carrot:.075,egg:.75,4:.015,greens:.1},
+ lavash:{lavash:.25,16:.12,cabbage:.07,carrot:.025,sour:20},liver:{21:.19,14:.04,sour:20},
+ roast:{17:.215,potato:.15,carrot:.03,14:.03,8:.005},
+ funchoza:{6:65,16:.138,carrot:.04,cucumber:.25,pepper:.25,11:15,8:.005},
+ omelet:{egg:2,milk:.03,greens:.1,8:.005},eggs:{egg:2,cabbage:.085,8:.005},curd:{curd:160,apple:120},
+ 'ham-toast':{bread:.1,spread:28,toast:55},'chicken-toast':{bread:.1,spread:28,toast:55},'fish-toast':{bread:.1,spread:28,salmon:55},
+ mash:{potato:.325,milk:.045,butter:10},potatoes:{potato:.225,8:.005},buckwheat:{2:.07},rice:{1:.07},macaroni:{3:.08},
+ cabbage:{cabbage:.09,8:.005},carrot:{carrot:.07},egg:{egg:1},creamSide:{sour:28},bread:{bread:.075},
+ krab:{33:.67,24:.83,egg:.67,27:.25,cucumber:.15,30:18},
+ vinegret:{beet:.045,potato:.035,carrot:.02,29:.035,28:.05,8:.005},
+ 'holiday-funchoza':{6:21,carrot:.028,cucumber:.14,pepper:.14},mimosa:{31:.167,potato:.023,carrot:.017,egg:.33,30:10},
+ plate:{'holiday-13':45,39:30,apple:135},drinks:{26:.225}
+};
+const prepMenuUse={терияки:['teriyaki',4],'mince-pancakes':['meat',4],'curd-pancakes':['curd',4],
+ manty:['manty',4],cutlet:['cutlet',2],'fried-meatballs':['balls',8],'meatball-soup':['balls',3],tefteli:['tefteli',4],peppers:['peppers',1],zucchini:['zucchini',1]};
+const menuShopping=new Map(),menuPrep=new Map(),addedItems=new Map();
+function shoppingKey(name,w){
+ const product=freshMenuProducts[name];if(!product)return /^\d+$/.test(name)?'bulk-'+name:name;
+ if(name==='lavash'&&w===1)return 'w2-1-3';
+ if(name==='lavash'&&w===4)return 'w5-2-3';
+ return 'w'+(w+1)+(product[2][w]?'-'+product[2][w]:'-menu-'+name);
+}
+for(const [name,[title,unit]] of Object.entries(freshMenuProducts)){
+ plan.weeks.forEach((_,w)=>{
+  const id=shoppingKey(name,w);if(!id.includes('-menu-'))return;
+  addedItems.set(id,{id,name:title,plan:'0 '+unit,cat:'По изменениям в меню'});
+ });
+}
+function addMenuIngredients(meal,w,sign,amounts,batches){
+ if(fromHoliday.test(meal.title))return;
+ const [recipe]=menuOptions(meal.title);if(!recipe)return;
+ const batch=prepMenuUse[recipe.id];
+ if(batch)batches.set(batch[0],(batches.get(batch[0])||0)+batch[1]*meal.portions*sign);
+ if(!amounts)return;
+ for(const id of [recipe.id,...recipe.extras.map(x=>x==='cream'?'creamSide':x)]){
+  for(const [product,amount] of Object.entries(portionAmounts[id]||{})){
+   const itemId=shoppingKey(product,w),item=itemIndex.get(itemId),fresh=freshMenuProducts[product];
+   const qty=fresh&&item?(unitConversion(amount,fresh[1],quantity(item).unit)??amount):amount;
+   amounts.set(itemId,(amounts.get(itemId)||0)+qty*meal.portions*sign);
+  }
+ }
+}
+function calculateMenu(){
+ menuShopping.clear();menuPrep.clear();
+ const baseBatches=new Map(),netBatches=new Map();
+ for(const [id,base] of originalMeals){
+  const w=Number(id.split('-')[0]),edited=editedMenu[id];
+  addMenuIngredients(base,w,1,null,baseBatches);
+  if(!edited)continue;
+  addMenuIngredients(base,w,-1,menuShopping,netBatches);
+  addMenuIngredients(edited,w,1,menuShopping,netBatches);
+ }
+ for(const [id,change] of netBatches){
+  if(change<=0)continue;
+  const base=prepBatches.find(b=>b[0]===id)[2];
+  menuPrep.set(id,Math.min(base,baseBatches.get(id)||0)+change);
+ }
+ for(const [id,n] of menuShopping)if(Math.abs(n)<1e-8)menuShopping.delete(id);
+ for(const [id,item] of addedItems){
+  const group=plan.groups.find(g=>g.id===id.split('-menu-')[0]),i=group.items.indexOf(item);
+  if((menuShopping.get(id)||0)>0){if(i===-1)group.items.push(item);}
+  else if(i!==-1)group.items.splice(i,1);
+  if(!ids.has(id)&&((menuShopping.get(id)||0)>0||state.rows[id]?.price)){entries.push(item);ids.add(id);}
+ }
+}
+calculateMenu();
 
 render();
 </script></body></html>
