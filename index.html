@@ -70,6 +70,7 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 .nutrition-panel h3{font-size:1rem;margin:0 0 8px}.nutrition-panel p{margin:8px 0 0;font-size:.8rem}
 .nutrition-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.nutrition-item{min-width:0;display:grid;gap:2px;padding:7px 5px;border-radius:8px;background:#fff;color:#3c1428}
 .nutrition-item strong{font-size:1.08rem}.nutrition-item small{font-size:.71rem;overflow-wrap:anywhere}
+.recipe-photo-tile .dish-atlas{position:absolute;display:block;width:300%;height:200%;max-width:none;object-fit:fill}
 .book-design-cover{min-height:86px;display:grid;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(135deg,#efdad8,#f8eadc);color:#542b3b;font:1.13rem Georgia,serif}
 .book-method{white-space:pre-line}.recipe-block summary{cursor:pointer}.recipe-block label{display:grid;gap:6px;margin:10px 0}
 
@@ -1142,12 +1143,12 @@ const dishIllustrations={
  'book-0-11-4':3,'book-0-8-1':4,okroshka:5
 };
 function dishIllustration(recipe,index){
- const image=el('div','recipe-photo book-photo'),tile=el('span','recipe-photo-tile');
+ const image=el('div','recipe-photo book-photo'),tile=el('span','recipe-photo-tile'),atlas=el('img','dish-atlas');
  image.setAttribute('role','img');
  image.setAttribute('aria-label','Иллюстрация блюда: '+recipe.title);
- tile.style.backgroundImage='url(menu-dish-illustrations-v11.webp)';
- tile.style.backgroundSize='300% 200%';
- tile.style.backgroundPosition=(index%3)*50+'% '+(index>=3?100:0)+'%';
+ atlas.src=new URL('menu-dish-illustrations-v11.webp',location.href).href;
+ atlas.alt='';atlas.style.left=-(index%3)*100+'%';atlas.style.top=index>=3?'-100%':'0';
+ tile.append(atlas);
  image.append(tile,el('span','book-visual-label','Иллюстрация'));
  return image;
 }
