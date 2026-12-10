@@ -73,6 +73,8 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 .book-design-cover{min-height:86px;display:grid;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(135deg,#efdad8,#f8eadc);color:#542b3b;font:1.13rem Georgia,serif}
 .book-method{white-space:pre-line}.recipe-block summary{cursor:pointer}.recipe-block label{display:grid;gap:6px;margin:10px 0}
 
+
+.book-recipe-card .book-photo{aspect-ratio:1.45;width:100%;height:auto;border-radius:12px}.book-photo{background:#ebdbd4}.recipe-dialog>.book-photo{width:100%;max-width:none;height:clamp(180px,46vw,320px);margin:0;border-radius:0}.book-visual-label{position:absolute;right:8px;bottom:8px;z-index:1;background:#fff8f1eb;color:#4c2335;border-radius:999px;padding:4px 8px;font:700 .67rem/1.1 system-ui}.book-card-category{font-size:.69rem;letter-spacing:.05em;text-transform:uppercase;color:#7c4c57;padding-top:4px}.book-recipe-card .cookbook-title{line-height:1.12;text-wrap:balance}.book-recipe-card .muted{font-size:.73rem}.holiday-dish .book-photo{aspect-ratio:1.75}@media(max-width:500px){.book-recipe-card .book-photo{aspect-ratio:1.21}.book-recipe-card .book-card-category{font-size:.63rem}}
 </style></head>
 <body>
 <header class="top"><div class="wrap"><button class="brand" id="homeButton" type="button" aria-label="К столу, открыть меню"><span class="brand-icon" id="brandIcon" aria-hidden="true"></span><span>к <em>столу</em></span></button><span class="saved" id="saved"><span id="saveIcon"></span><span id="savedText">Сохранение в браузере</span></span></div></header>
@@ -662,11 +664,12 @@ renderRecipeResults=function(){
  const limit=30;recipePage=Math.min(recipePage,Math.ceil(listed.length/limit)-1);
  const gallery=el('div','recipe-gallery');target.append(gallery);
  for(const r of listed.slice(recipePage*limit,(recipePage+1)*limit)){
-  const b=btn('','sheet cookbook-card',()=>openRecipe(r.title,[optionFor(r.id)]));b.setAttribute('aria-haspopup','dialog');
+  const b=btn('','sheet cookbook-card'+(r.source?' book-recipe-card':''),()=>openRecipe(r.title,[optionFor(r.id)]));b.setAttribute('aria-haspopup','dialog');
   const preview=catalogImage(r.id);
   if(preview)b.append(preview);
   else b.append(el('span','book-design-cover',r.kind||'Из книги'));
   const info=el('span','muted',r.source||((r.kind==='side'||r.kind==='sauce')?accompanGroup[r.kind]:r.yieldText));
+  if(r.source)b.append(el('span','book-card-category',r.kind));
   b.append(el('span','cookbook-title',r.title),info);gallery.append(b);
  }
  if(listed.length>limit){
@@ -1089,7 +1092,59 @@ function makeNutrition(r){
  });
  section.append(grid,el('p','muted',data.note));return section;
 }
+const bookPhotoIndex={};
+
+const bookImageAtlas='menu-book-illustrations.webp';
+const bookImageRules=[
+ [0,/\bшакшука|шакшук|яичниц|скрэмбл/],
+ [1,/панкейк|сырник|оладь|блин|варан|вареник/],
+ [2,/гранол|овсянк|каша|каш[аиуы]|пудинг.*рис|рисов.*пудинг/],
+ [3,/сэндвич|бутерброд|брускет|тост|омлет|пашот/],
+ [4,/суп|окрош|гаспачо|свекольник|бульон/],
+ [5,/курин|куриц|индей|фрикас|чахохбили|говядин|свинин|гуляш|бифштекс|бефстроганов|отбивн|суфле|кальмар.*туш/],
+ [6,/с[её]мг|тунец|тунцом|треск|лосос|минта|рыб|форел|хек|горбуш|кревет|морепродукт/],
+ [7,/фрикадел|тефтел|котлет|биточ|зраз|фалафел/],
+ [8,/салат|винегрет|капрезе|нисуаз/],
+ [9,/рататуй|баклажан|соте|туш[её]н|овощ|кабач|брокколи|овощное рагу/],
+ [10,/перлов|плов|гречк|булгур|киноа|нут|фасол|чечевиц|гриб|паст[ауы]|макарон/],
+ [11,/лаваш|ролл|рулет|конвертик|шаурм/],
+ [12,/йогурт|чиа|пудинг|пан[ан]акот|десерт|мусс|крем|морожен/],
+ [13,/пирог|запекан|шарлотк|кекс|печень|штрудель|маффин|киш|крамбл|торт|сочни|флонярд/],
+ [14,/смузи|коктейл|напит|лимонад|сок|молочн/],
+ [15,/закуск|паштет|намазк|хлебец|хлебц|шайб|икр[аыуе]|гуакамоле/]
+];
+const orderedBookImages=[14,11,0,3,1,4,7,8,13,2,12,15,6,5,10,9];
+function illustratedBookTile(recipe){
+ const title=recipe.title.toLocaleLowerCase('ru');
+ for(const slot of orderedBookImages){
+  const rule=bookImageRules.find(([id])=>id===slot);
+  if(rule[1].test(title))return slot;
+ }
+ const kind=recipe.kind?.toLocaleLowerCase('ru')||'';
+ if(kind.includes('суп'))return 4;
+ if(kind.includes('завтрак'))return 2;
+ if(kind.includes('десерт'))return 12;
+ if(kind.includes('салат'))return 8;
+ if(kind.includes('обед')||kind.includes('ужин'))return 9;
+ return 15;
+}
+function bookCover(recipe){
+ const original=bookPhotoIndex[recipe.id];
+ const slot=illustratedBookTile(recipe);
+ const [file,col,row,grid]=original||[bookImageAtlas,slot%4,Math.floor(slot/4),4];
+ const image=el('div','recipe-photo book-photo'),tile=el('span','recipe-photo-tile');
+ image.setAttribute('role','img');
+ image.setAttribute('aria-label',original?'Фото из книги: '+recipe.title:'Тематическая иллюстрация к разделу');
+ tile.style.backgroundImage='url('+file+')';
+ tile.style.backgroundSize=grid*100+'% '+grid*100+'%';
+ tile.style.backgroundPosition=col*100/(grid-1)+'% '+row*100/(grid-1)+'%';
+ image.append(tile);
+ if(!original)image.append(el('span','book-visual-label','Иллюстрация'));
+ return image;
+}
+
 function catalogImage(id){
+ const recipe=recipeData[id];if(recipe?.source)return bookCover(recipe);
  let index=illustratedSides.indexOf(id),file='menu-recipes-d.webp';
  if(index<0){index=images.indexOf(id);file='menu-recipes-'+['a','b','c'][Math.floor(index/16)]+'.webp';}
  if(index<0)return null;
