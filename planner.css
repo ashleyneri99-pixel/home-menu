@@ -211,7 +211,6 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .shopping-dates label,.purchase-prices label{display:grid;gap:3px;color:var(--muted);font-size:.85rem}
 .shopping-dates input,.purchase-prices input{width:100%;min-width:0;min-height:41px;border:1px solid var(--line);border-radius:8px;padding:6px;font-size:16px}
 .purchase-undo{margin-bottom:10px}
-.purchase-results{gap:7px}
 .purchase-line{padding:10px 13px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
 .purchase-line h3,.purchase-line p{margin:0}
 .purchase-line-controls{text-align:right;font-size:.89rem}
@@ -237,10 +236,16 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .purchase-list-heading,.prep-list-heading,.occasion-course-heading,.timeline-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .purchase-list-heading{margin:19px 0 11px}
 .purchase-list-heading h3,.prep-section-title,.occasion-course-heading h3{margin:0;font:500 clamp(1.45rem,2.4vw,2rem)/1.1 Georgia,serif;color:var(--ink)}
-.purchase-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:13px}
-.purchase-group{overflow:hidden;padding:0;box-shadow:none}
-.purchase-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:var(--blush);border-bottom:1px solid var(--line);color:var(--wine2)}
-.purchase-group-title h3{margin:0;font-size:1.04rem;line-height:1.25}
+.purchase-results{columns:2;column-gap:13px}
+.purchase-results:has(> :only-child){columns:1}
+.purchase-group{break-inside:avoid;overflow:hidden;padding:0;margin:0 0 13px;box-shadow:none}
+.purchase-group-title{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 15px;background:var(--blush);color:var(--wine2);cursor:pointer;list-style:none}
+.purchase-group-title::-webkit-details-marker{display:none}
+.purchase-group-title::before{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.purchase-group[open]>.purchase-group-title{border-bottom:1px solid var(--line)}
+.purchase-group[open]>.purchase-group-title::before{transform:rotate(45deg)}
+.purchase-group-title:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.purchase-group-name{margin-inline-end:auto;font-size:1.04rem;font-weight:700;line-height:1.25}
 .purchase-count{display:grid;place-items:center;min-width:26px;min-height:26px;border-radius:99px;background:var(--surface);font-size:.76rem;font-weight:700}
 .purchase-line{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:11px 15px}
 .purchase-line+.purchase-line{border-top:1px solid var(--line)}
@@ -335,7 +340,7 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .planner-empty-slot{background:#fff4ea;color:#51233a;border-color:#edc9bc}
 .planner-empty-slot:hover{background:#f5dcd5;color:#51233a}
 @media(max-width:900px){
- .purchase-results{grid-template-columns:1fr}
+ .purchase-results{columns:1}
  .prep-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:650px){

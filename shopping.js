@@ -1,6 +1,7 @@
 'use strict';
 
 let shoppingSelection;
+const collapsedPurchaseGroups=new Set();
 const inRange=(date,from,to)=>date>=from&&date<=to;
 const routinePurchase=/^(?:молоко(?: |$)|хлеб(?: |$)|батон(?: |$)|багет(?: |$))/;
 
@@ -159,16 +160,41 @@ function rangeProduct(entry){
   el('p','','По плану '+shoppingLabel(entry.required,entry.unit)+' · Дома '+shoppingLabel(entry.ownedAmount,entry.unit)),priceFields);
  card.append(info,quantity,controls,prices);return card;
 }
-function renderGroupedPurchases(entries){
+function renderGroupedPurchases(entries,actions){
  const groups=purchaseCategories.map(()=>[]);
  for(const entry of entries)groups[purchaseCategory(entry)].push(entry);
  const grid=el('div','purchase-results');
+ const sections=[];
+ const toggleAll=btn('','chip',()=>{
+  const open=sections.every(([,section])=>!section.open);
+  for(const [index,section] of sections){
+   section.open=open;
+   rememberGroup(index,open);
+  }
+  updateToggleAll();
+ });
+ function rememberGroup(index,open){
+  if(open)collapsedPurchaseGroups.delete(index);
+  else collapsedPurchaseGroups.add(index);
+ }
+ function updateToggleAll(){
+  toggleAll.textContent=sections.some(([,section])=>section.open)?'Свернуть все':'Развернуть все';
+ }
  for(const [index,items] of groups.entries()){
   if(!items.length)continue;
-  const section=el('section','sheet purchase-group'),header=el('header','purchase-group-title');
-  header.append(el('h3','',purchaseCategories[index][0]),el('span','purchase-count',String(items.length)));
+  const section=el('details','sheet purchase-group'),header=el('summary','purchase-group-title');
+  section.open=!collapsedPurchaseGroups.has(index);
+  const count=el('span','purchase-count',String(items.length));count.setAttribute('aria-label','Позиций: '+items.length);
+  header.append(el('span','purchase-group-name',purchaseCategories[index][0]),count);
+  section.addEventListener('toggle',()=>{
+   if(!section.isConnected)return;
+   rememberGroup(index,section.open);
+   updateToggleAll();
+  });
   section.append(header,...items.map(rangeProduct));grid.append(section);
+  sections.push([index,section]);
  }
+ if(sections.length>1){updateToggleAll();actions.append(toggleAll);}
  return grid;
 }
 function renderRangeShopping(){
@@ -218,7 +244,7 @@ function renderRangeShopping(){
    picker.value=purchaseCategoryFilter;
    picker.addEventListener('change',()=>{purchaseCategoryFilter=picker.value;render();app.querySelector('.purchase-category-select')?.focus({preventScroll:true});});
    tabs.append(picker);
-   app.append(renderGroupedPurchases(purchaseCategoryFilter===''?visible:visible.filter(entry=>purchaseCategory(entry)===Number(purchaseCategoryFilter))));
+   app.append(renderGroupedPurchases(purchaseCategoryFilter===''?visible:visible.filter(entry=>purchaseCategory(entry)===Number(purchaseCategoryFilter)),tabs));
   }
   else app.append(el('p','notice',purchaseView==='needed'?'Всё для этих дат уже есть.':'Всё для этих дат ещё нужно купить.'));
  }
