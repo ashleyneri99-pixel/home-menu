@@ -16,17 +16,33 @@ const allergenRules={
 const eventCourses=['Закуски','Салаты','Горячее','Гарниры','Десерты','Напитки'];
 const eventTemplates={
  newyear:{title:'Новый год',image:'menu-holiday.webp'},
- birthday:{title:'День рождения',image:'menu-hero.webp'},
- valentine:{title:'День святого Валентина',image:'menu-week.webp'},
- picnic:{title:'Пикник',image:'menu-week.webp'},
- guests:{title:'Вечер с друзьями',image:'menu-holiday.webp'},
- custom:{title:'Свой праздник',image:'menu-holiday.webp'}
+ birthday:{title:'День рождения',image:'occasion-birthday.webp'},
+ valentine:{title:'День святого Валентина',image:'occasion-valentine.webp'},
+ picnic:{title:'Пикник',image:'occasion-picnic.webp'},
+ guests:{title:'Вечер с друзьями',image:'occasion-friends.webp'},
+ custom:{title:'Свой праздник',image:'occasion-friends.webp'}
 };
 let openEventId='';
+const mealTimePattern=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const extraMealTypes={snack:'Перекус',supper:'Второй ужин'};
+function extraMealId(id){return typeof id==='string'&&/^extra-[0-9a-f-]{36}$/.test(id);}
+function validMealSlot(id){return /^[012]$/.test(String(id))||extraMealId(id);}
 function sanitizedPreferences(input){
  const list=Array.isArray(input?.allergies)?input.allergies:[];
- const times=['09:00','13:00','19:00'].map((fallback,i)=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input?.times?.[i])?input.times[i]:fallback);
- return {theme:input?.theme==='dark'?'dark':'light',allergies:[...new Set(list.map(x=>safeText(x,65)).filter(Boolean))].slice(0,30),times};
+ const times=['09:00','13:00','19:00'].map((fallback,i)=>mealTimePattern.test(input?.times?.[i])?input.times[i]:fallback);
+ const extraMeals=[],seen=new Set();
+ for(const meal of Array.isArray(input?.extraMeals)?input.extraMeals.slice(0,8):[]){
+  if(!extraMealId(meal?.id)||seen.has(meal.id)||!Object.hasOwn(extraMealTypes,meal.type)||!mealTimePattern.test(meal.time))continue;
+  seen.add(meal.id);extraMeals.push({id:meal.id,type:meal.type,time:meal.time,title:safeText(meal.title,35)||extraMealTypes[meal.type]});
+ }
+ return {theme:input?.theme==='dark'?'dark':'light',allergies:[...new Set(list.map(x=>safeText(x,65)).filter(Boolean))].slice(0,30),times,extraMeals,
+  lunchLocation:input?.lunchLocation==='away'?'away':'home'};
+}
+function mealSlots(){
+ const {times,extraMeals,lunchLocation}=prepState.schedule.preferences;
+ const primary=mealNames.map((name,index)=>({index,name,time:times[index],icon:['sun','bowl','moon'][index],location:index===1?(lunchLocation==='away'?'С собой':'Дома'):''}));
+ return [...primary,...extraMeals.map(meal=>({index:meal.id,name:meal.title,time:meal.time,icon:meal.type==='supper'?'moon':'bowl',type:meal.type}))]
+  .sort((a,b)=>a.time.localeCompare(b.time));
 }
 function recipeAllowed(recipe){
  if(!recipe)return false;
@@ -57,9 +73,28 @@ function editPreferences(trigger){
  },trigger);
 }
 function editMealTimes(trigger){
- const fields=prepState.schedule.preferences.times.map(t=>plannerInput('time',t));
- plannerForm('Время приёмов пищи',fields.map((field,i)=>label(mealNames[i],field)),()=>{
-  prepState.schedule.preferences.times=fields.map(field=>field.value);
+ const policy=prepState.schedule.preferences,fields=policy.times.map(t=>plannerInput('time',t));
+ const lunch=el('select');option(lunch,'home','Дома');option(lunch,'away','С собой');lunch.value=policy.lunchLocation;
+ const list=el('div','extras-schedule'),buttons=el('div','planner-actions'),rows=[];
+ function appendSlot(meal){
+  if(rows.length>=8)return;
+  const row=el('div','extra-meal-edit'),name=plannerInput('text',meal.title),time=plannerInput('time',meal.time);
+  name.maxLength=35;
+  const entry={meal,name,time};rows.push(entry);
+  row.append(label('Название',name),label('Время',time),btn('Убрать','action soft',()=>{
+   rows.splice(rows.indexOf(entry),1);row.remove();refresh();
+  }));
+  list.append(row);refresh();
+ }
+ function refresh(){for(const button of buttons.children)button.disabled=rows.length>=8;}
+ for(const [type,title] of Object.entries(extraMealTypes)){
+  buttons.append(btn(type==='supper'?'+ Второй ужин':'+ Перекус','action soft',()=>appendSlot({id:'extra-'+crypto.randomUUID(),type,time:type==='snack'?'16:00':'20:30',title})));
+ }
+ for(const meal of policy.extraMeals)appendSlot(meal);
+ plannerForm('Время приёмов пищи',[...fields.map((field,i)=>label(mealNames[i],field)),label('Обед где?',lunch),
+  el('h4','','Дополнительные приёмы пищи'),list,buttons],()=>{
+  prepState.schedule.preferences=sanitizedPreferences({...policy,times:fields.map(field=>field.value),lunchLocation:lunch.value,
+   extraMeals:rows.map(({meal,name,time})=>({...meal,title:name.value,time:time.value}))});
  },trigger);
 }
 function profileSettings(){
@@ -75,7 +110,6 @@ function openMore(trigger){
  const dialog=el('dialog','overview-dialog app-more-dialog'),heading=el('h3','','Ещё'),list=el('div','more-list');
  const actions=[['Меню по датам','calendar',()=>switchTab('timeline',true)],['Праздники и посиделки','gift',()=>switchTab('events',true)],
   ['Что приготовить сейчас','bowl',()=>switchTab('cook',true)],['Запасы дома','save',()=>openInventory('home')]];
- if(useStarterMenu())actions.push(['Исходное меню','calendar',()=>switchTab('overview',true)]);
  for(const [name,svg,action] of actions){
   const link=btn(name,'more-link',()=>{dialog.close();action();},svg);link.setAttribute('aria-label',name);list.append(link);
  }
@@ -198,48 +232,64 @@ function suggestEventTable(event){
  }
  saveSchedule();
 }
+function openOccasion(id){
+ openEventId=id;switchTab('event',true);
+}
 function renderOccasions(){
  app.append(eventHero('Праздники и посиделки','menu-holiday.webp','Собери стол к нужной дате и посчитай продукты.'));
- const presets=el('div','occasion-templates');
- if(useStarterMenu()){
-  presets.append(btn('Новый год','action soft',()=>switchTab('holiday',true),'gift'));
- }
+ const presets=el('div','occasion-preset-grid'),today=isoToday();
+ const entries=Object.entries(prepState.schedule.events).sort(([,a],[,b])=>a.date.localeCompare(b.date));
  for(const [id,t] of Object.entries(eventTemplates)){
-  if(id==='newyear'&&useStarterMenu())continue;
-  const b=btn(t.title,'action soft',()=>eventDraft(null,id,b),'gift');presets.append(b);
+  const matches=id==='custom'?[]:entries.filter(([,event])=>event.template===id);
+  const existing=matches.find(([,event])=>event.date>=today)||matches.at(-1);
+  const card=btn('','occasion-preset',()=>{
+   if(id==='newyear'&&useStarterMenu()){switchTab('holiday',true);return;}
+   if(existing){openOccasion(existing[0]);return;}
+   eventDraft(null,id,card);
+  });
+  const image=el('img');image.src=t.image;image.alt='';image.loading='lazy';
+  card.append(image,el('strong','',t.title));presets.append(card);
  }
  app.append(presets);
- const list=el('div','planner-list');
- for(const [id,event] of Object.entries(prepState.schedule.events).sort(([,a],[,b])=>a.date.localeCompare(b.date))){
-  const card=el('article','sheet planner-entry');card.append(el('h3','',event.title),el('p','muted',displayDate(event.date)+' · гостей: '+event.guests),
-   btn('Открыть стол','action',()=>{openEventId=id;switchTab('event',true);}));
-  list.append(card);
+ if(!entries.length)return;
+ const list=el('div','occasion-event-list');
+ app.append(el('h3','prep-section-title','Мои праздники'),list);
+ for(const [id,event] of entries){
+  const card=el('article','sheet occasion-event-item'),photo=el('img'),copy=el('div');
+  photo.src=(eventTemplates[event.template]||eventTemplates.custom).image;photo.alt='';photo.loading='lazy';
+  copy.append(el('h3','',event.title),el('p','muted',displayDate(event.date)+' · гостей: '+event.guests),
+   btn('Открыть стол','action soft',()=>openOccasion(id)));
+  card.append(photo,copy);list.append(card);
  }
- app.append(list);
 }
 function renderOccasion(){
  const event=prepState.schedule.events[openEventId];if(!event){renderOccasions();return;}
  app.append(eventHero(event.title,(eventTemplates[event.template]||eventTemplates.custom).image,displayDate(event.date)+' · гостей: '+event.guests));
  const actions=el('div','planner-actions occasion-templates'),edit=btn('Настроить праздник','action soft',()=>eventDraft(openEventId,event.template,edit));
- actions.append(btn('К праздникам','action soft',()=>switchTab('events',true)),btn('Предложить праздничный стол','action',()=>suggestEventTable(event)),edit);
+ const another=btn('Создать ещё','action soft',()=>eventDraft(null,event.template,another),'plus');
+ actions.append(btn('К праздникам','action soft',()=>switchTab('events',true)),btn('Предложить праздничный стол','action',()=>suggestEventTable(event)),edit,another);
  app.append(actions);
  const columns=el('div','occasion-courses');
  for(const course of eventCourses){
-  const card=el('section','sheet occasion-course');card.append(el('h3','',course));
-  for(const [id,n] of Object.entries(event.dishes)){
-   const r=recipeData[id];if(!r||(event.courses[id]||guessCourse(r))!==course)continue;
-   const line=el('div','occasion-dish'),adjust=el('div','planner-actions');
-   adjust.append(btn('−','icon-step',()=>{event.dishes[id]=Math.max(1,n-1);saveSchedule();}),
-    el('span','muted',n+' порц.'),
-    btn('+','icon-step',()=>{event.dishes[id]=Math.min(60,n+1);saveSchedule();}),
-    btn('Убрать','planner-text-button',()=>{delete event.dishes[id];delete event.courses[id];saveSchedule();}));
-   line.append(recipeButton(r.title,[optionFor(id)]),adjust);
-   if(ingredientCoverage(id)!=='full'&&!privateRecipe(id))line.append(el('small','muted',ingredientCoverage(id)==='partial'?'Проверь количества по рецепту.':'Добавь продукты вручную.'));
-   card.append(line);
-  }
+  const section=el('section','occasion-course'),header=el('header','occasion-course-heading'),gallery=el('div','occasion-dish-grid');
   const add=btn('Добавить блюдо','action soft',()=>pickRecipe({title:'Выбрать блюдо',category:course==='Горячее'?'Ужин':course,servings:event.guests,trigger:add,
    save:(r,count)=>{event.dishes[r.id]=count;event.courses[r.id]=course;saveSchedule();}}),'plus');
-  card.append(add);columns.append(card);
+  add.setAttribute('aria-label','Добавить блюдо: '+course);
+  header.append(el('h3','',course),add);section.append(header);
+  for(const [id,n] of Object.entries(event.dishes)){
+   const r=recipeData[id];if(!r||(event.courses[id]||guessCourse(r))!==course)continue;
+   const line=el('article','sheet occasion-dish'),copy=el('div','occasion-dish-copy'),adjust=el('div','planner-actions');
+   const minus=btn('−','icon-step',()=>{event.dishes[id]=n-1;saveSchedule();});
+   const plus=btn('+','icon-step',()=>{event.dishes[id]=n+1;saveSchedule();});
+   minus.disabled=n<=1;plus.disabled=n>=60;
+   minus.setAttribute('aria-label','Уменьшить порции: '+r.title);plus.setAttribute('aria-label','Увеличить порции: '+r.title);
+   adjust.append(minus,el('span','muted',n+' порц.'),plus,btn('Убрать','planner-text-button',()=>{delete event.dishes[id];delete event.courses[id];saveSchedule();}));
+   line.append(catalogImage(id));copy.append(recipeButton(r.title,[optionFor(id)]),adjust);
+   if(ingredientCoverage(id)!=='full'&&!privateRecipe(id))copy.append(el('small','muted',ingredientCoverage(id)==='partial'?'Проверь количества по рецепту.':'Добавь продукты вручную.'));
+   line.append(copy);gallery.append(line);
+  }
+  if(gallery.children.length)section.append(gallery);
+  columns.append(section);
  }
  app.append(columns);
  const footer=el('div','planner-actions occasion-templates');

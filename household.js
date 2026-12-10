@@ -9,13 +9,23 @@ function safeStockChanges(entries){
  if(!Array.isArray(entries))return [];
  return entries.filter(x=>x&&typeof x.id==='string'&&x.id.length<=508&&Object.hasOwn(unitLabels,x.unit)&&[x.home,x.bought].every(n=>Number.isFinite(n)&&n>=0&&n<=1e6)).slice(0,60);
 }
+const recipePhotoLimit=50000;
+function validRecipePhoto(value){
+ return typeof value==='string'&&value.length<=recipePhotoLimit&&/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+function validRecipeMacros(values){
+ return Array.isArray(values)&&values.length===4&&values.every(n=>Number.isFinite(n)&&n>=0&&n<=10000);
+}
 function sanitizeHousehold(input){
  const recipes={},favorites={},products={},cooked={},freezerUsed={};
  for(const [id,r] of Object.entries(input?.recipes||{}).slice(0,200)){
   if(!privateRecipe(id)||!Array.isArray(r?.ingredients))continue;
   const title=safeText(r.title,100),method=safeText(r.method,2500);
   const ingredients=r.ingredients.map(x=>safeText(x,120)).filter(Boolean).slice(0,25);
-  if(title&&method&&ingredients.length&&integer(r.portions,60))recipes[id]={title,method,ingredients,portions:r.portions,category:dishTypes.includes(r.category)?r.category:'Обед'};
+  if(!title||!method||!ingredients.length||!integer(r.portions,60))continue;
+  const recipe=recipes[id]={title,method,ingredients,portions:r.portions,category:dishTypes.includes(r.category)?r.category:'Обед'};
+  if(validRecipePhoto(r.photo))recipe.photo=r.photo;
+  if(validRecipeMacros(r.macros?.v))recipe.macros={v:r.macros.v,note:'Указано в моём рецепте'};
  }
  for(const [id,marked] of Object.entries(input?.favorites||{}).slice(0,1000)){
   if(marked===true&&(privateRecipe(id)?Object.hasOwn(recipes,id):recipeExists(id)))favorites[id]=true;
@@ -25,7 +35,7 @@ function sanitizeHousehold(input){
   if(/^planned-[a-z0-9-]{1,500}$/.test(id)&&name&&Object.hasOwn(unitLabels,item.unit))products[id]={name,unit:item.unit};
  }
  for(const [id,r] of Object.entries(input?.cooked||{}).slice(0,1500)){
-  if(!/^\d{4}-\d{2}-\d{2}-[012]$/.test(id)||!validDate(id.slice(0,10))||!Array.isArray(r?.changes))continue;
+  if(!validDate(id.slice(0,10))||id[10]!=='-'||!validMealSlot(id.slice(11))||!Array.isArray(r?.changes))continue;
   cooked[id]={changes:safeStockChanges(r.changes)};
  }
  for(const [id,n] of Object.entries(input?.freezerUsed||{})){
@@ -190,6 +200,41 @@ function favoriteControl(id,compact=false,onChange){
  }
  paint();return button;
 }
+async function resizeRecipePhoto(file){
+ if(!file.type.startsWith('image/')||file.size>20*1024*1024)throw new Error('Выбери изображение размером до 20 МБ.');
+ const bitmap=await createImageBitmap(file);
+ try{
+  const canvas=el('canvas'),context=canvas.getContext('2d');
+  for(const maxEdge of [720,540,400,300]){
+   const scale=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const photo=canvas.toDataURL('image/webp',.68);
+   if(validRecipePhoto(photo))return photo;
+  }
+  throw new Error('Попробуй выбрать изображение меньшего размера.');
+ }finally{bitmap.close();}
+}
+function recipePhotoField(initial=''){
+ let photo=initial,request=0,pending=false;
+ const block=el('div','recipe-upload'),input=el('input'),preview=el('img'),status=el('p','muted');
+ input.type='file';input.accept='image/*';preview.alt='Предпросмотр фото рецепта';status.setAttribute('role','status');
+ const remove=btn('Убрать фото','action soft',()=>{
+  request++;pending=false;photo='';input.value='';status.textContent='';paint();
+ });
+ function paint(){preview.hidden=!photo;remove.hidden=!photo;if(photo)preview.src=photo;else preview.removeAttribute('src');}
+ input.addEventListener('change',async()=>{
+  const file=input.files[0];if(!file)return;
+  const current=++request;pending=true;status.textContent='Подготавливаю фото…';
+  try{
+   const next=await resizeRecipePhoto(file);if(current!==request)return;
+   photo=next;status.textContent='';paint();
+  }catch(error){if(current===request)status.textContent=error instanceof DOMException?'Не удалось открыть фото. Попробуй JPEG, PNG или WebP.':error.message;}
+  finally{if(current===request)pending=false;}
+ });
+ block.append(label('Фото блюда',input),preview,remove,status);paint();
+ return {block,current:()=>photo,busy:()=>pending};
+}
 function editOwnRecipe(id,trigger){
  const old=prepState.schedule.recipes[id];
  const title=plannerInput('text',old?.title||''),category=el('select');
@@ -197,27 +242,40 @@ function editOwnRecipe(id,trigger){
  title.maxLength=100;
  for(const name of dishTypes)option(category,name,name);
  category.value=old?.category||'Обед';
- const ingredients=el('textarea'),method=el('textarea');
+ const ingredients=el('textarea'),method=el('textarea'),photo=recipePhotoField(old?.photo);
+ const nutrition=el('fieldset','own-recipe-nutrition');nutrition.append(el('legend','','КБЖУ на 1 порцию'));
+ const macroNames=['Ккал','Белки, г','Жиры, г','Углеводы, г'];
+ const macros=macroNames.map((name,i)=>{
+  const input=plannerInput('number',old?.macros?.v[i]??'',0,10000);input.required=false;input.step='any';
+  nutrition.append(label(name,input));return input;
+ });
  ingredients.required=true;ingredients.rows=5;ingredients.maxLength=3000;
  ingredients.placeholder='Макароны — 200 г\nЯйца — 3 шт.';
  ingredients.value=old?.ingredients.join('\n')||'';
  method.required=true;method.rows=5;method.maxLength=2500;method.value=old?.method||'';
  plannerForm(old?'Изменить рецепт':'Добавить рецепт',[
-  label('Название',title),label('Категория',category),label('На сколько порций',servings),
+  label('Название',title),label('Категория',category),label('На сколько порций',servings),photo.block,nutrition,
   label('Ингредиенты, по одному в строке',ingredients),label('Как приготовить',method),
   el('p','muted','Для покупок и списания укажи количество: «Макароны — 200 г».')
  ],()=>{
   const name=title.value.trim(),lines=ingredients.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),steps=method.value.trim();
   if(!name||!lines.length||!steps)return 'Добавь название, ингредиенты и способ приготовления.';
   if(lines.length>25||lines.some(x=>x.length>120))return 'Укажи до 25 ингредиентов. До 120 знаков на строку.';
-  prepState.schedule.recipes[id||('own-'+crypto.randomUUID())]={title:name,ingredients:lines,method:steps,portions:Number(servings.value),category:category.value};
+  if(photo.busy())return 'Дождись загрузки фото.';
+  if(macros.some(input=>input.value!=='')&&macros.some(input=>input.value===''))return 'Заполни все четыре значения КБЖУ или оставь поля пустыми.';
+  const storedPhotos=Object.entries(prepState.schedule.recipes).reduce((sum,[key,recipe])=>sum+(key===id?0:recipe.photo?.length||0),0);
+  if(storedPhotos+photo.current().length>2000000)return 'Места для фото больше нет. Удали фото из другого рецепта или сохрани этот рецепт без фото.';
+  const recipe={title:name,ingredients:lines,method:steps,portions:Number(servings.value),category:category.value};
+  if(photo.current())recipe.photo=photo.current();
+  if(macros[0].value!=='')recipe.macros={v:macros.map(input=>Number(input.value)),note:'Указано в моём рецепте'};
+  prepState.schedule.recipes[id||('own-'+crypto.randomUUID())]=recipe;
   recipeGroup='mine';recipePage=0;recipeQuery='';recipeCategory='';tab='recipes';
  },trigger);
 }
 function placeRecipe(r){
  const area=el('details','recipe-block'),date=plannerInput('date',plannerDate||isoToday()),meal=el('select');
  const count=plannerInput('number',r.portions||prepState.schedule.family.people,1,60);
- mealNames.forEach((name,index)=>option(meal,String(index),name));
+ mealSlots().forEach(({name,index,time})=>option(meal,String(index),name+' · '+time));
  const status=el('p','status');status.setAttribute('role','status');
  const button=btn('Добавить в меню','action',()=>{
   if(!date.reportValidity()||!count.reportValidity()||!validDate(date.value))return;

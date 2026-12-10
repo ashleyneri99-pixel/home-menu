@@ -232,3 +232,141 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 }
 .meal-time{font-size:.77rem;font-weight:650;font-variant-numeric:tabular-nums;opacity:.85}
 .planner-meal-label .meal-time{border-left:1px solid currentColor;padding-left:6px}
+
+/* Browse and shop */
+.purchase-list-heading,.prep-list-heading,.occasion-course-heading,.timeline-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.purchase-list-heading{margin:19px 0 11px}
+.purchase-list-heading h3,.prep-section-title,.occasion-course-heading h3{margin:0;font:500 clamp(1.45rem,2.4vw,2rem)/1.1 Georgia,serif;color:var(--ink)}
+.purchase-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:13px}
+.purchase-group{overflow:hidden;padding:0;box-shadow:none}
+.purchase-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:var(--blush);border-bottom:1px solid var(--line);color:var(--wine2)}
+.purchase-group-title h3{margin:0;font-size:1.04rem;line-height:1.25}
+.purchase-count{display:grid;place-items:center;min-width:26px;min-height:26px;border-radius:99px;background:var(--surface);font-size:.76rem;font-weight:700}
+.purchase-line{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:11px 15px}
+.purchase-line+.purchase-line{border-top:1px solid var(--line)}
+.purchase-line-name h4{margin:0;font-size:.96rem;line-height:1.3;overflow-wrap:anywhere}
+.purchase-line-controls{grid-column:2;grid-row:2;text-align:right}
+.purchase-line-controls label{margin:0;min-height:32px;cursor:pointer;white-space:nowrap;font-size:.76rem}
+.purchase-line-controls input{height:16px;width:16px;accent-color:var(--wine);margin-inline:2px 0}
+.purchase-amount{display:flex;align-items:baseline;gap:6px;max-width:100%;padding:4px 8px;border-radius:8px;color:var(--wine2);background:var(--blush);line-height:1.15;white-space:nowrap}
+.purchase-amount span{font-size:.73rem;font-weight:650}
+.purchase-amount strong{font-size:clamp(.95rem,2.3vw,1.24rem);font-variant-numeric:tabular-nums}
+.purchase-amount-done{color:var(--success);background:none}
+.purchase-prices{grid-column:1;grid-row:2;min-width:0}
+.purchase-prices[open]{grid-column:1/-1;grid-row:3}
+.purchase-prices summary{cursor:pointer;min-height:32px;align-content:center}
+.purchase-prices p{margin:5px 0}
+.purchase-prices input{max-width:140px}
+
+/* Photos fill the tops of recipe cards, regardless of caption length. */
+.cookbook-card{display:flex;flex-direction:column;align-items:stretch;padding:0;height:100%}
+.cookbook-card .recipe-photo,.book-recipe-card .book-photo{width:100%;max-width:none;flex:none;margin:0;border-radius:0;aspect-ratio:1.55}
+.cookbook-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0;padding:10px 12px 12px}
+.cookbook-copy .cookbook-title,.cookbook-copy .muted{margin:0;padding:0}
+.cookbook-copy .cookbook-open{display:block;margin-top:auto;padding-top:6px;line-height:1.4}
+.cookbook-copy .book-card-category{padding-top:0}
+.user-dish-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.recipe-upload{display:grid;gap:7px}
+.recipe-upload img{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:10px}
+.recipe-upload img[hidden],.recipe-upload button[hidden],.recipe-upload p:empty{display:none}
+.recipe-upload button{justify-self:start}
+.own-recipe-nutrition{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0;margin:0;padding:8px 10px 10px;border:1px solid var(--line);border-radius:10px}
+
+/* Compact prep and date-based menus */
+.prep-plan{margin:16px 0}
+.prep-section-title{margin:9px 0 11px}
+.prep-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start;margin-bottom:12px}
+.prep-grid .batch-card{padding:0;border-radius:14px;box-shadow:none}
+.prep-grid .batch-card>.recipe-photo{width:100%;height:76px;aspect-ratio:auto;margin:0;border-radius:0}
+.prep-card-info{display:grid;align-content:start;gap:5px;padding:9px 10px}
+.prep-card-info h4,.prep-card-info p{margin:0}
+.prep-card-info h4{font-size:.92rem;line-height:1.3;overflow-wrap:anywhere}
+.prep-qty{color:var(--wine2);font-size:.92rem}
+.prep-card-info>.planner-text-button{justify-self:start;margin-left:-7px;min-height:28px}
+.prep-item-actions{gap:4px}
+.prep-item-actions .action{padding:4px 7px;min-height:33px;font-size:.78rem}
+.prep-card-details{font-size:.77rem;color:var(--muted)}
+.prep-card-details summary{cursor:pointer;line-height:1.3}
+.prep-card-details[open]>summary{margin-bottom:6px}
+.prep-card-details .prep-form{display:grid;grid-template-columns:1fr;margin-top:8px}
+.prep-card-details .prep-form input{width:100%}
+.timeline-list{display:grid;gap:10px;margin-top:14px}
+.timeline-day{padding:11px 13px;border-radius:16px;box-shadow:none}
+.timeline-header{margin-bottom:7px}
+.timeline-header h3,.timeline-day>p{margin:0}
+.timeline-header h3:first-letter{text-transform:uppercase}
+.timeline-header .action{min-height:34px;padding:4px 8px}
+.timeline-meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.timeline-meal{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;align-items:center;padding:0;text-align:left;background:var(--blush);color:var(--ink);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.timeline-meal:hover{border-color:var(--wine)}
+.timeline-photo{display:grid;place-items:center;width:74px;height:63px;color:var(--wine2);overflow:hidden}
+.timeline-photo .recipe-photo{width:100%;height:100%;margin:0;border-radius:0}
+.timeline-photo .book-visual-label{display:none}
+.timeline-meal-copy{display:grid;align-content:center;gap:3px;padding:4px 6px 4px 0;overflow-wrap:anywhere}
+.timeline-meal-copy strong{font-size:.87rem;line-height:1.2}
+
+/* Holiday pages */
+.occasion-preset-grid,.occasion-event-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.occasion-preset{display:grid;position:relative;overflow:hidden;isolation:isolate;align-items:end;min-height:135px;padding:14px;text-align:left;border:0;border-radius:14px;background:#321c23;color:#fff4ea}
+.occasion-preset::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#28141feb,transparent 90%)}
+.occasion-preset img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.occasion-preset strong{font:500 1.4rem/1.1 Georgia,serif}
+.occasion-preset:hover strong{text-decoration:underline}
+.occasion-event-item{display:grid;grid-template-columns:106px minmax(0,1fr);overflow:hidden;padding:0}
+.occasion-event-item>img{width:100%;height:100%;object-fit:cover}
+.occasion-event-item>div{padding:9px}
+.occasion-event-item p{margin:2px 0 7px}
+.occasion-courses{display:grid;grid-template-columns:1fr;gap:15px}
+.occasion-course{padding:0;gap:7px}
+.occasion-course-heading{border-bottom:1px solid var(--line);padding-bottom:7px}
+.occasion-course-heading .action{min-height:34px;padding:4px 9px}
+.occasion-dish-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.occasion-dish{display:flex;flex-direction:column;gap:0;overflow:hidden;padding:0;box-shadow:none}
+.occasion-dish>.recipe-photo{flex:none;width:100%;height:clamp(92px,13vw,160px);max-width:none;margin:0;border-radius:0}
+.occasion-dish-copy{display:grid;gap:4px;padding:9px 12px}
+.occasion-dish-copy .planner-actions{gap:5px}
+.occasion-dish-copy .recipe-link{font-size:.93rem;text-align:left}
+
+/* Banner text uses the same high-contrast palette in both themes. */
+.planner-empty{background:#391927;color:#fff4ea}
+.planner-empty-copy h2{color:#fff4ea}
+.planner-empty-copy p{color:#f7e3e5}
+.planner-empty-copy>.action:not(.soft){background:#f3c5a5;color:#42222b}
+.planner-empty-slot{background:#fff4ea;color:#51233a;border-color:#edc9bc}
+.planner-empty-slot:hover{background:#f5dcd5;color:#51233a}
+@media(max-width:900px){
+ .purchase-results{grid-template-columns:1fr}
+ .prep-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .prep-grid,.occasion-preset-grid,.occasion-event-list,.occasion-dish-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .timeline-meals{grid-template-columns:1fr}
+ .timeline-photo{height:48px}
+ .occasion-event-item{grid-template-columns:1fr}
+ .occasion-event-item>img{height:72px}
+ .occasion-preset{min-height:106px}
+ .occasion-preset strong{font-size:1.22rem}
+ .occasion-dish-copy{padding:7px}
+ .purchase-line{padding:8px 10px}
+ .purchase-group-title{padding:9px 10px}
+ .cookbook-copy{padding:8px 9px 10px}
+ .book-visual-label{right:4px;bottom:4px;font-size:.58rem}
+}
+.extras-schedule{display:grid;gap:8px}
+.extras-schedule:empty{display:none}
+.extra-meal-edit{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;align-items:end;gap:6px;padding:8px;border:1px solid var(--line);border-radius:9px}
+.extra-meal-edit .action{min-height:44px;padding-inline:7px}
+.meal-location{padding:1px 5px;border-radius:4px;background:var(--blush);color:var(--wine2);font-size:.68rem}
+.purchase-category-select{min-height:40px;max-width:100%;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.86rem}
+.occasion-courses{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.occasion-dish-grid{grid-template-columns:1fr}
+.occasion-course-heading{gap:6px;min-height:44px}
+.occasion-course-heading h3{font-size:clamp(1.25rem,2vw,1.7rem)}
+@media(max-width:850px){.occasion-courses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:450px){
+ .shopping-range>.planner-actions .chip{font-size:.77rem;padding-inline:8px;min-height:36px}
+ .occasion-course-heading .action{font-size:.73rem;min-height:30px}
+ .occasion-dish-copy .planner-actions{gap:3px}
+ .occasion-dish-copy .icon-step{width:26px;min-height:30px}
+ .occasion-dish-copy .planner-text-button{min-height:29px;font-size:.73rem;padding:3px 4px}
+}
