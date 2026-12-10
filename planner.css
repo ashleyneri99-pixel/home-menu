@@ -370,3 +370,9 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
  .occasion-dish-copy .icon-step{width:26px;min-height:30px}
  .occasion-dish-copy .planner-text-button{min-height:29px;font-size:.73rem;padding:3px 4px}
 }
+.profile-theme-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:3px;padding:4px 0;font-weight:650}
+.theme-toggle{appearance:none;display:inline-grid;align-items:center;cursor:pointer;width:46px;height:26px;margin:0;padding:2px;border:1px solid var(--line);border-radius:100px;background:var(--blush);flex:none}
+.theme-toggle::before{content:'';width:19px;height:19px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px #24151f66;transition:transform .16s ease}
+.theme-toggle:checked{background:var(--wine);border-color:var(--wine)}
+.theme-toggle:checked::before{transform:translateX(20px)}
+.theme-toggle:focus-visible{outline:2px solid var(--wine);outline-offset:3px}

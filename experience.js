@@ -55,9 +55,8 @@ function recipeAllowed(recipe){
 function applyTheme(){
  document.documentElement.dataset.theme=prepState.schedule.preferences.theme;
 }
-function editPreferences(trigger){
+function editAllergies(trigger){
  const policy=prepState.schedule.preferences;
- const theme=el('select');option(theme,'light','Светлая');option(theme,'dark','Тёмная');theme.value=policy.theme;
  const checks=el('div','allergen-grid'),chosen=[];
  for(const name of Object.keys(allergenRules)){
   const check=el('input');check.type='checkbox';check.checked=policy.allergies.includes(name);
@@ -65,11 +64,11 @@ function editPreferences(trigger){
  }
  const custom=el('textarea');custom.rows=2;custom.maxLength=800;
  custom.value=policy.allergies.filter(x=>!Object.hasOwn(allergenRules,x)).join(', ');
- plannerForm('Тема и аллергии',[label('Цветовая тема',theme),el('h4','','Исключить из подбора'),checks,label('Другие продукты через запятую',custom),
+ plannerForm('Аллергии',[el('h4','','Исключить из подбора'),checks,label('Другие продукты через запятую',custom),
   el('p','muted','Подбор проверяет состав в карточке. Для покупных продуктов сверяй состав на упаковке.')],()=>{
   const values=chosen.filter(([,check])=>check.checked).map(([name])=>name);
   values.push(...custom.value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean));
-  prepState.schedule.preferences=sanitizedPreferences({...policy,theme:theme.value,allergies:values});applyTheme();
+  prepState.schedule.preferences=sanitizedPreferences({...prepState.schedule.preferences,allergies:values});
  },trigger);
 }
 function editMealTimes(trigger){
@@ -98,13 +97,20 @@ function editMealTimes(trigger){
  },trigger);
 }
 function profileSettings(){
- const block=el('section','profile-settings'),family=prepState.schedule.family,p=prepState.schedule.preferences;
+ const block=el('section','profile-settings'),family=prepState.schedule.family;
  const familyButton=btn('Состав семьи','action soft',()=>editFamily(familyButton),'person');
- const preferences=btn('Тема и аллергии','action soft',()=>editPreferences(preferences),'recipes');
- block.append(el('h4','','Настройки'),el('p','muted',family.people+' чел. · детей: '+family.children+' · '+(p.theme==='dark'?'тёмная тема':'светлая тема')));
+ const allergies=btn('Аллергии','action soft',()=>editAllergies(allergies),'recipes');
+ block.append(el('h4','','Настройки'),el('p','muted',family.people+' чел. · детей: '+family.children));
  const times=btn('Время еды','action soft',()=>editMealTimes(times),'calendar');
- const actions=el('div','planner-actions');actions.append(familyButton,preferences,times);block.append(actions);
- return block;
+ const actions=el('div','planner-actions');actions.append(familyButton,allergies,times);
+ const theme=el('input','theme-toggle');theme.type='checkbox';theme.setAttribute('role','switch');
+ theme.checked=prepState.schedule.preferences.theme==='dark';
+ theme.addEventListener('change',()=>{
+  prepState.schedule.preferences.theme=theme.checked?'dark':'light';
+  applyTheme();persist();
+ });
+ const themeRow=label('Тёмная тема',theme);themeRow.className='profile-theme-row';
+ block.append(actions,themeRow);return block;
 }
 function openMore(trigger){
  const dialog=el('dialog','overview-dialog app-more-dialog'),heading=el('h3','','Ещё'),list=el('div','more-list');
