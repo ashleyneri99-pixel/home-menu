@@ -64,7 +64,7 @@ function editFamily(trigger){
 function renderHome(){
  const heading=el('header','home-hero'),title=el('div'),image=el('img');
  image.src='menu-hero.webp';image.alt='';image.fetchPriority='high';
- title.append(el('h1','','К столу'),el('p','','Спланируй меню, проверь запасы и узнай, что докупить.'));
+ title.append(el('h1','','К столу'),el('p','','Когда не знаешь, что приготовить, начни с продуктов, которые уже есть дома. А если планируешь меню на несколько дней, сайт учтёт запасы и составит список того, что нужно докупить.'));
  heading.append(image,title);app.append(heading);
  const links=[
   ['Меню дня','calendar','Посмотри блюда по дням и отметь приготовленное.',()=>switchTab('menu',true)],
