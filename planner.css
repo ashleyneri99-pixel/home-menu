@@ -380,3 +380,7 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .breakfast-split-label input{order:-1;accent-color:var(--wine);width:17px;height:17px}
 .breakfast-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px;border:1px solid var(--line);border-radius:9px}
 .breakfast-times[hidden],.planner-form label[hidden]{display:none}
+.prep-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0}
+.prep-breakdown>div{padding:6px;border-radius:7px;background:var(--blush);color:var(--wine2)}
+.prep-breakdown dt{font-size:.72rem;line-height:1.2}
+.prep-breakdown dd{margin:2px 0 0;font-size:.86rem;font-weight:750}

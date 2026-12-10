@@ -120,20 +120,64 @@ function plannedIngredients(id){
  }
  if(id==='meatball-soup'){
   const meatballs=prepBatches.find(batch=>batch[0]==='balls');
-  return {...portionAmounts[id],...Object.fromEntries(Object.keys(meatballs[5]).map(key=>[key,batchIngredientPerPiece(meatballs,key)*4]))};
+  return {...portionAmounts[id],...Object.fromEntries(Object.keys(meatballs[5]).map(key=>[key,batchIngredientPerPiece(meatballs,key)*prepMenuUse[id][1]]))};
  }
  return portionAmounts[id]??holidayDishStock(id);
 }
 function scheduledRecipe(id,portions,date){
  for(const row of recipeProducts(id,portions))addScheduled(row.item,row.amount,date);
 }
-function plannedBatchProducts(batch,presets=freezerPresets()){
+function prepMenuNeed(from,to){
+ const needs=[];
+ const dates=new Set(Object.keys(prepState.schedule.days));
+ if(useStarterMenu()){
+  plan.weeks.forEach((week,w)=>week.days.forEach((_,d)=>dates.add(legacyDate(w,d))));
+ }
+ function add(date,id,portions){
+  const prep=prepMenuUse[id];
+  if(prep&&portions>0)needs.push({date,recipe:prep[0],count:prep[1]*portions});
+ }
+ for(const date of dates){
+  if(date<from||to&&date>to)continue;
+  for(const meal of dayMeals(date)){
+   if(!meal.options.length||prepState.schedule.cooked[date+'-'+meal.index])continue;
+   add(date,meal.options[0].id,meal.servings||1);
+  }
+ }
+ for(const event of Object.values(prepState.schedule.events)){
+  if(event.date<from||to&&event.date>to)continue;
+  for(const [id,portions] of Object.entries(event.dishes))add(event.date,id,portions);
+ }
+ return needs.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function prepMenuCount(needs,recipe){
+ return needs.reduce((total,need)=>total+(need.recipe===recipe?need.count:0),0);
+}
+function dividePrepBatch(batch,needs){
+ let left=batch.done?(batch.remaining??batch.count):batch.count;
+ const quantity=left;
+ for(const need of needs){
+  if(need.recipe!==batch.recipe||need.date<batch.date)continue;
+  const assigned=Math.min(left,need.count);
+  left-=assigned;need.count-=assigned;
+  if(left===0)break;
+ }
+ return {menu:quantity-left,reserve:left};
+}
+function prepBreakdown({menu,reserve}){
+ const row=el('dl','prep-breakdown');
+ for(const [title,count] of [['По меню',menu],['Сверх меню',reserve]]){
+  const part=el('div');part.append(el('dt','',title),el('dd','',count+' шт.'));row.append(part);
+ }
+ return row;
+}
+function plannedBatchProducts(batch,presets=freezerPresets(),count=batch.count){
  if(batch.recipe==='custom')return batch.ingredients.map(ingredient=>{
   const item=purchaseProduct(ingredient.name,ingredient.unit);
   return {item,amount:unitConversion(ingredient.amount,ingredient.unit,quantity(item).unit)};
  });
  return Object.entries(presets[batch.recipe].products).flatMap(([id,amount])=>{
-  const item=itemIndex.get(id);return item?[{item,amount:amount*batch.count}]:[];
+  const item=itemIndex.get(id);return item?[{item,amount:amount*count}]:[];
  });
 }
 function visitScheduledExtras(add){
@@ -451,12 +495,12 @@ function plannedShoppingTools(){
  return box;
 }
 function batchTitle(batch){return batch.title||freezerPresets()[batch.recipe]?.title||'Заготовка';}
-function batchDialog(id,trigger){
- const former=prepState.schedule.batches[id],recipe=el('select'),date=plannerInput('date',former?.date||plannerDate||isoToday());
- const count=plannerInput('number',former?.count||40,1,500),title=plannerInput('text',former?.title||'');
+function batchDialog(id,trigger,suggestion){
+ const former=prepState.schedule.batches[id],recipe=el('select'),date=plannerInput('date',former?.date||suggestion?.date||plannerDate||isoToday());
+ const count=plannerInput('number',former?.count||suggestion?.count||40,1,500),title=plannerInput('text',former?.title||'');
  title.maxLength=80;
  Object.entries(freezerPresets()).forEach(([key,preset])=>option(recipe,key,preset.title));
- option(recipe,'custom','Своя заготовка');recipe.value=former?.recipe||'pelmeni';
+ option(recipe,'custom','Своя заготовка');recipe.value=former?.recipe||suggestion?.recipe||'pelmeni';
  const own=el('div','planner-custom'),rows=el('div','ingredient-rows'),entries=[];
  function appendIngredient(value={}){
   if(entries.length>=30)return;
@@ -468,6 +512,20 @@ function batchDialog(id,trigger){
   row.append(label('Продукт',name),label('Количество',amount),label('Ед.',unit),btn('Убрать','action soft',()=>{entries.splice(entries.indexOf(record),1);row.remove();}));
   entries.push(record);rows.append(row);
  }
+ const split=el('div'),menu=prepMenuNeed(isoToday());
+ function showSplit(){
+  if(!validDate(date.value)||!integer(Number(count.value),500)){split.replaceChildren();return;}
+  const batch={date:date.value,recipe:recipe.value,count:Number(count.value)};
+  const needs=menu.map(need=>({...need}));
+  const candidates=Object.values({...prepState.schedule.batches,[id||'new']:batch});
+  candidates.sort((a,b)=>Number(b.done===true)-Number(a.done===true)||a.date.localeCompare(b.date));
+  for(const other of candidates){
+   if(other===batch)break;
+   dividePrepBatch(other,needs);
+  }
+  split.replaceChildren(prepBreakdown(dividePrepBatch(batch,needs)));
+ }
+ date.addEventListener('change',showSplit);count.addEventListener('input',showSplit);
  const reference=Number(count.value);
  own.append(label('Название',title),el('p','muted','Укажи продукты на всю партию.'),rows,btn('Добавить продукт','action soft',()=>appendIngredient(),'plus'));
  for(const ingredient of former?.ingredients||[{}])appendIngredient(ingredient);
@@ -482,8 +540,8 @@ function batchDialog(id,trigger){
   own.hidden=recipe.value!=='custom';title.disabled=own.hidden;
   for(const line of entries)for(const input of Object.values(line))input.disabled=own.hidden;
  }
- recipe.addEventListener('change',toggle);toggle();
- plannerForm(former?'Изменить заготовку':'Запланировать заготовку',[label('Что готовим',recipe),label('Дата',date),label('Сколько штук',count),own],()=>{
+ recipe.addEventListener('change',()=>{toggle();showSplit();});toggle();showSplit();
+ plannerForm(former?'Изменить заготовку':'Запланировать заготовку',[label('Что готовим',recipe),label('Дата',date),label('Сколько штук',count),split,own],()=>{
   if(!validDate(date.value))return 'Укажи дату.';
   const batch={recipe:recipe.value,date:date.value,count:Number(count.value),done:former?.done||false};
   if(former?.done&&Number.isInteger(former.remaining))batch.remaining=Math.min(batch.count,former.remaining);
@@ -494,12 +552,14 @@ function batchDialog(id,trigger){
   prepState.schedule.batches[id||crypto.randomUUID()]=batch;
  },trigger);
 }
-function renderPlannedBatches(){
+function renderPlannedBatches(needs){
  const section=el('section','planner-section'),add=btn('Запланировать','action',()=>batchDialog(null,add),'plus'),actions=el('div','planner-actions');
  actions.append(btn('Готовые заготовки','action soft',()=>openInventory('freezer'),'prep'),add);
  section.append(sectionHead('Заготовки','',actions),freezerSummary());
  const batches=Object.entries(prepState.schedule.batches).sort(([,a],[,b])=>a.date.localeCompare(b.date));
  const pending=batches.filter(([,batch])=>!batch.done);
+ const unassigned=needs.map(need=>({...need})),splits=new Map();
+ for(const [id,batch] of [...batches.filter(([,batch])=>batch.done),...pending])splits.set(id,dividePrepBatch(batch,unassigned));
  if(!batches.length&&!useStarterMenu())section.append(el('p','notice','Запланируй первую заготовку. Продукты появятся в покупках.'));
  const list=el('div','prep-grid'),finished=el('div','prep-grid');
  for(const [id,batch] of batches){
@@ -507,7 +567,7 @@ function renderPlannedBatches(){
   const recipe=prepBatches.find(item=>item[0]===batch.recipe)?.[4];
   if(recipe)row.append(catalogImage(recipe));
   info.append(el('h4','',batchTitle(batch)),el('strong','prep-qty',(batch.done?'Готово ':'Приготовить ')+(batch.done?(batch.remaining??batch.count):batch.count)+' шт.'),
-   el('p','muted',displayDate(batch.date,true)));
+   el('p','muted',displayDate(batch.date,true)),prepBreakdown(splits.get(id)));
   const edit=btn('Изменить','action soft',()=>batchDialog(id,edit));
   const done=btn(batch.done?'Вернуть в план':'Готово','action soft',()=>{
    if(batch.done){restoreConsumedProducts(batch.changes||[]);delete batch.changes;delete batch.remaining;}
@@ -523,8 +583,25 @@ function renderPlannedBatches(){
   const heading=el('header','prep-list-heading');heading.append(el('h3','prep-section-title','Что приготовить'),btn('К покупкам','action soft',openPlannedPurchases,'shop'));
   section.append(heading,list);
  }
+ if(!useStarterMenu()){
+  const remainder=new Map();
+  for(const {recipe,count} of unassigned)if(count>0)remainder.set(recipe,(remainder.get(recipe)||0)+count);
+  if(remainder.size){
+   const menuCards=el('div','prep-grid');
+   for(const [recipe,count] of remainder){
+    const date=unassigned.find(need=>need.recipe===recipe&&need.count>0).date;
+    const overview=el('article','sheet batch-card'),info=el('div','prep-card-info');
+    const title=batchTitle({recipe});
+    const planBatch=btn('Запланировать','action soft',()=>batchDialog(null,planBatch,{recipe,date,count:Math.min(count,500)}));
+    info.append(el('h4','',title),prepBreakdown({menu:count,reserve:0}),planBatch);
+    overview.append(info);menuCards.append(overview);
+   }
+   section.append(el('h3','prep-section-title','Ещё нужно по меню'),menuCards);
+  }
+ }
  if(finished.children.length){
   const details=el('details','sheet planner-summary');details.append(el('summary','','Готовые партии'),finished);section.append(details);
  }
  app.append(section);
+ return unassigned;
 }

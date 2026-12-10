@@ -65,7 +65,7 @@ function shoppingMeasure(unit){
 function rangeDemand(from,to,type){
  const demand=new Map();
  function add(item,amount){
-  if(!item||!Number.isFinite(amount)||amount<=0)return;
+  if(!item||!Number.isFinite(amount)||amount===0)return;
   const key=foodKey(item.name),unit=shoppingMeasure(quantity(item).unit);
   if(!key||!unit||(type==='weekly'&&routinePurchase.test(key)))return;
   const id=key+'|'+unit,base=unitConversion(amount,quantity(item).unit,unit);
@@ -78,6 +78,16 @@ function rangeDemand(from,to,type){
   }
  }
  visitScheduledExtras((item,amount,date)=>{if(inRange(date,from,to))add(item,amount);});
+ const today=isoToday(),needs=prepMenuNeed(from<today?from:today,to),unassigned=needs.map(need=>({...need}));
+ const batches=Object.values(prepState.schedule.batches).filter(batch=>batch.date<=to);
+ batches.sort((a,b)=>Number(b.done===true)-Number(a.done===true)||a.date.localeCompare(b.date));
+ for(const batch of batches)dividePrepBatch(batch,unassigned);
+ const presets=freezerPresets();
+ for(const [index,need] of needs.entries()){
+  const covered=need.count-unassigned[index].count;
+  if(covered<=0||!inRange(need.date,from,to))continue;
+  for(const {item,amount} of plannedBatchProducts(need,presets,covered))add(item,-amount);
+ }
  if(useStarterMenu()&&from<='2027-01-02'&&to>='2026-12-31'){
   const ingredients=new Map(Object.entries(holidayShopping).map(([id,n])=>[id,n*prepState.guests/6]));
   for(const [id,n] of holidayExtraShopping)ingredients.set(id,(ingredients.get(id)||0)+n);
@@ -89,7 +99,7 @@ function rangeDemand(from,to,type){
   }
   for(const [id,n] of ingredients)add(itemIndex.get(id)||holidayExtraProducts.find(i=>i.id===id)||holidayCustomExtraItems.find(i=>i.id===id),n);
  }
- return [...demand.values()].map(record=>{
+ return [...demand.values()].filter(record=>record.amount>1e-8).map(record=>{
   const {item,key,unit}=record;
   const stock=entries.filter(i=>state.rows[i.id]&&foodKey(i.name)===key&&unitConversion(1,originalPlan(i,state.rows[i.id]).unit,unit)!==null);
   const ownedAmount=stock.reduce((sum,i)=>sum+unitConversion(owned(i,state.rows[i.id]),originalPlan(i,state.rows[i.id]).unit,unit),0);
