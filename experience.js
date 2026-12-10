@@ -25,22 +25,36 @@ const eventTemplates={
 let openEventId='';
 const mealTimePattern=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const extraMealTypes={snack:'Перекус',supper:'Второй ужин'};
+const secondBreakfastId='breakfast-late';
+const breakfastDefaults={early:'07:30',late:'11:00',weekend:'11:00'};
 function extraMealId(id){return typeof id==='string'&&/^extra-[0-9a-f-]{36}$/.test(id);}
-function validMealSlot(id){return /^[012]$/.test(String(id))||extraMealId(id);}
+function validMealSlot(id){return /^[012]$/.test(String(id))||id===secondBreakfastId||extraMealId(id);}
 function sanitizedPreferences(input){
  const list=Array.isArray(input?.allergies)?input.allergies:[];
  const times=['09:00','13:00','19:00'].map((fallback,i)=>mealTimePattern.test(input?.times?.[i])?input.times[i]:fallback);
+ const breakfast={split:input?.breakfast?.split===true};
+ for(const [key,fallback] of Object.entries(breakfastDefaults)){
+  breakfast[key]=mealTimePattern.test(input?.breakfast?.[key])?input.breakfast[key]:fallback;
+ }
  const extraMeals=[],seen=new Set();
  for(const meal of Array.isArray(input?.extraMeals)?input.extraMeals.slice(0,8):[]){
   if(!extraMealId(meal?.id)||seen.has(meal.id)||!Object.hasOwn(extraMealTypes,meal.type)||!mealTimePattern.test(meal.time))continue;
   seen.add(meal.id);extraMeals.push({id:meal.id,type:meal.type,time:meal.time,title:safeText(meal.title,35)||extraMealTypes[meal.type]});
  }
- return {theme:input?.theme==='dark'?'dark':'light',allergies:[...new Set(list.map(x=>safeText(x,65)).filter(Boolean))].slice(0,30),times,extraMeals,
+ return {theme:input?.theme==='dark'?'dark':'light',allergies:[...new Set(list.map(x=>safeText(x,65)).filter(Boolean))].slice(0,30),times,extraMeals,breakfast,
   lunchLocation:input?.lunchLocation==='away'?'away':'home'};
 }
-function mealSlots(){
- const {times,extraMeals,lunchLocation}=prepState.schedule.preferences;
+function mealSlots(date=plannerDate||isoToday()){
+ const {times,extraMeals,lunchLocation,breakfast}=prepState.schedule.preferences;
  const primary=mealNames.map((name,index)=>({index,name,time:times[index],icon:['sun','bowl','moon'][index],location:index===1?(lunchLocation==='away'?'С собой':'Дома'):''}));
+ if(breakfast.split){
+  const weekend=[0,6].includes(new Date(date+'T12:00:00Z').getUTCDay());
+  primary[0].time=weekend?breakfast.weekend:breakfast.early;
+  if(!weekend){
+   Object.assign(primary[0],{name:'Завтрак мужа',portions:1});
+   primary.push({index:secondBreakfastId,name:'Мой завтрак',time:breakfast.late,icon:'sun',portions:1,type:'breakfast'});
+  }
+ }
  return [...primary,...extraMeals.map(meal=>({index:meal.id,name:meal.title,time:meal.time,icon:meal.type==='supper'?'moon':'bowl',type:meal.type}))]
   .sort((a,b)=>a.time.localeCompare(b.time));
 }
@@ -75,6 +89,22 @@ function editMealTimes(trigger){
  const policy=prepState.schedule.preferences,fields=policy.times.map(t=>plannerInput('time',t));
  const lunch=el('select');option(lunch,'home','Дома');option(lunch,'away','С собой');lunch.value=policy.lunchLocation;
  const list=el('div','extras-schedule'),buttons=el('div','planner-actions'),rows=[];
+ const split=el('input');split.type='checkbox';split.checked=policy.breakfast.split;
+ const breakfastFields=el('div','breakfast-times');
+ const early=plannerInput('time',policy.breakfast.early),late=plannerInput('time',policy.breakfast.late),weekend=plannerInput('time',policy.breakfast.weekend);
+ breakfastFields.append(label('Муж в будни',early),label('Я в будни',late),label('Вместе в выходные',weekend));
+ const common=label('Завтрак',fields[0]);
+ function paintBreakfast(){
+  breakfastFields.hidden=!split.checked;
+  for(const field of [early,late,weekend])field.disabled=!split.checked;
+  common.hidden=split.checked;fields[0].disabled=split.checked;
+ }
+ function fillSupper(){
+  if(!rows.some(({meal})=>meal.type==='supper')){
+   appendSlot({id:'extra-'+crypto.randomUUID(),title:extraMealTypes.supper,time:'20:30',type:'supper'});
+  }
+ }
+ split.addEventListener('change',()=>{if(split.checked)fillSupper();paintBreakfast();});
  function appendSlot(meal){
   if(rows.length>=8)return;
   const row=el('div','extra-meal-edit'),name=plannerInput('text',meal.title),time=plannerInput('time',meal.time);
@@ -90,9 +120,12 @@ function editMealTimes(trigger){
   buttons.append(btn(type==='supper'?'+ Второй ужин':'+ Перекус','action soft',()=>appendSlot({id:'extra-'+crypto.randomUUID(),type,time:type==='snack'?'16:00':'20:30',title})));
  }
  for(const meal of policy.extraMeals)appendSlot(meal);
- plannerForm('Время приёмов пищи',[...fields.map((field,i)=>label(mealNames[i],field)),label('Обед где?',lunch),
+ paintBreakfast();
+ const splitLabel=label('Раздельные завтраки в будни',split);splitLabel.className='breakfast-split-label';
+ plannerForm('Время приёмов пищи',[splitLabel,common,breakfastFields,label('Обед',fields[1]),label('Ужин',fields[2]),label('Обед где?',lunch),
   el('h4','','Дополнительные приёмы пищи'),list,buttons],()=>{
-  prepState.schedule.preferences=sanitizedPreferences({...policy,times:fields.map(field=>field.value),lunchLocation:lunch.value,
+  prepState.schedule.preferences=sanitizedPreferences({...prepState.schedule.preferences,times:fields.map(field=>field.value),lunchLocation:lunch.value,
+   breakfast:{split:split.checked,early:early.value,late:late.value,weekend:weekend.value},
    extraMeals:rows.map(({meal,name,time})=>({...meal,title:name.value,time:time.value}))});
  },trigger);
 }
@@ -179,7 +212,9 @@ function changeDailyPortions(date,meal,n){
  if(meal.personal){
   const entry=prepState.schedule.days[date][meal.index];entry.portions=n;
  }else if(meal.key){
-  const existing=menuAt(meal.key);setMeal(meal.key,{...existing,portions:n});
+  const existing={...menuAt(meal.key),portions:n};
+  if(meal.portions)editedMenu[meal.key]=existing;
+  else setMeal(meal.key,existing);
  }else return;
  saveSchedule();
 }

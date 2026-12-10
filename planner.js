@@ -147,8 +147,8 @@ function rebuildScheduledShopping(){
  scheduledDemand.clear();
  registerSavedStock();
  const schedule=prepState.schedule;
- const activeSlots=new Set(mealSlots().map(slot=>String(slot.index)));
  for(const [date,day] of Object.entries(schedule.days)){
+  const activeSlots=new Set(mealSlots(date).map(slot=>String(slot.index)));
   for(const [slot,meal] of Object.entries(day))if(activeSlots.has(slot)&&meal&&!schedule.cooked[date+'-'+slot])scheduledRecipe(meal.id,meal.portions,date);
  }
  visitScheduledExtras(addScheduled);
@@ -199,24 +199,33 @@ function plannerForm(title,fields,onSave,trigger){
  dialog.showModal();
 }
 function generateSchedule(start,range,portions,replaceExisting=false){
- const slots=mealSlots();
- const snacks=Object.values(recipeData).filter(recipe=>categoriesFor(recipe).includes('Закуски')&&plannedIngredients(recipe.id)).map(recipe=>recipe.id);
- const pools=slots.map(({index,type})=>(mealPools[index]||(type==='snack'?snacks:mealPools[2]))
-  .filter(id=>recipeAllowed(recipeData[id])&&(!prepState.schedule.family.children||id!=='curry')));
- if(!pools.some(pool=>pool.length))return 'По этим ограничениям пока нет рецептов для меню.';
- const count=rangeDays(start,range),offsets=pools.map(pool=>Math.floor(Math.random()*pool.length));
- for(let i=0;i<count;i++){
-  const date=shiftDate(start,i),day=prepState.schedule.days[date]??={};
-  pools.forEach((pool,n)=>{
-   const meal=slots[n].index;
-   if(pool.length&&!prepState.schedule.cooked[date+'-'+meal]&&(replaceExisting||!Object.hasOwn(day,meal)))day[meal]={id:pool[(offsets[meal]+i)%pool.length],portions};
-  });
+ const schedule=prepState.schedule,allowed=Object.values(recipeData).filter(recipe=>recipeAllowed(recipe)&&(!schedule.family.children||recipe.id!=='curry'));
+ const allowedIds=new Set(allowed.map(recipe=>recipe.id));
+ const primary=mealPools.map(pool=>pool.filter(id=>allowedIds.has(id)));
+ const snacks=allowed.filter(recipe=>(categoriesFor(recipe).includes('Закуски')||['curd','veg-sticks'].includes(recipe.id))&&plannedIngredients(recipe.id)).map(recipe=>recipe.id);
+ const offsets=new Map();
+ let generated=0,unfilled=0;
+ for(let i=0;i<rangeDays(start,range);i++){
+  const date=shiftDate(start,i),day=schedule.days[date],meals=dayMeals(date);
+  const keep=meal=>schedule.cooked[date+'-'+meal.index]||!replaceExisting&&(Object.hasOwn(day||{},meal.index)||meal.title);
+  const used=new Set(meals.filter(keep).flatMap(meal=>meal.options.map(option=>option.id)));
+  for(const meal of meals){
+   if(keep(meal))continue;
+   const pool=primary[meal.index]??(meal.type==='breakfast'?primary[0]:meal.type==='snack'?snacks:primary[2]);
+   if(!pool.length){unfilled++;continue;}
+   if(!offsets.has(meal.index))offsets.set(meal.index,Math.floor(Math.random()*pool.length));
+   const offset=(offsets.get(meal.index)+i)%pool.length;
+   const id=pool.slice(offset).concat(pool.slice(0,offset)).find(candidate=>!used.has(candidate))??pool[offset];
+   (schedule.days[date]??={})[meal.index]={id,portions:meal.portions??portions};
+   used.add(id);generated++;
+  }
  }
+ if(unfilled&&!generated)return 'Для свободных приёмов пищи нет рецептов с этими ограничениями.';
 }
 function generateDialog(trigger){
  const start=plannerInput('date',plannerDate),range=el('select'),servings=plannerInput('number',prepState.schedule.family.people,1,60),overwrite=el('input');
  overwrite.type='checkbox';periods.forEach(([value,text])=>option(range,value,text));
- plannerForm('Составить меню',[label('С какого дня',start),label('Период',range),label('Порций на блюдо',servings),label('Пересоставить уже заполненные дни',overwrite)],()=>{
+ plannerForm('Составить меню',[label('С какого дня',start),label('Период',range),label('Порций на общий приём пищи',servings),label('Пересоставить уже заполненные дни',overwrite)],()=>{
   if(!validDate(start.value))return 'Укажи дату.';
   const error=generateSchedule(start.value,range.value,Number(servings.value),overwrite.checked);if(error)return error;plannerDate=start.value;pickedDay=true;
  },trigger);
@@ -226,7 +235,7 @@ function changeMeal(date,index,trigger){
  const meal=dayMeals(date).find(slot=>slot.index===index);
  if(!meal)return;
  pickRecipe({title:meal.title?'Заменить блюдо · '+meal.name:meal.name,initial:meal.options[0]?.id,trigger,
-  servings:meal.servings||prepState.schedule.family.people,save:(recipe,count)=>setDailyMeal(date,index,recipe,count),
+  servings:meal.servings||meal.portions||prepState.schedule.family.people,save:(recipe,count)=>setDailyMeal(date,index,recipe,count),
   remove:meal.title?()=>setDailyMeal(date,index,null,0):null});
 }
 function legacyDate(w,d){
@@ -266,12 +275,12 @@ function plannerMealCard(mealData,edit){
 }
 function dayMeals(date){
  const custom=prepState.schedule.days[date],legacy=useStarterMenu()?legacySlot(date):null;
- return mealSlots().map(slot=>{
+ return mealSlots(date).map(slot=>{
   const {index}=slot,key=legacy&&typeof index==='number'&&slotId(...legacy,index),entry=key?menuAt(key):null;
   const personal=Object.hasOwn(custom||{},index),meal=custom?.[index],recipe=meal&&recipeData[meal.id];
   const festive=!personal&&entry&&fromHoliday.test(entry.title);
   const title=personal?(recipe?.title||(meal?'Рецепт загружается…':'')):entry?.title||'';
-  return {...slot,key,personal,festive,title,servings:personal?meal?.portions:entry?.portions,
+  return {...slot,key,personal,festive,title,servings:personal?meal?.portions:entry?(Object.hasOwn(editedMenu,key)?entry.portions:slot.portions??entry.portions):undefined,
    options:personal?(recipe?[optionFor(recipe.id)]:[]):entry&&!festive?menuOptions(entry.title,entry.recipeId):[]};
  });
 }

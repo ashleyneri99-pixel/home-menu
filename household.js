@@ -275,7 +275,19 @@ function editOwnRecipe(id,trigger){
 function placeRecipe(r){
  const area=el('details','recipe-block'),date=plannerInput('date',plannerDate||isoToday()),meal=el('select');
  const count=plannerInput('number',r.portions||prepState.schedule.family.people,1,60);
- mealSlots().forEach(({name,index,time})=>option(meal,String(index),name+' · '+time));
+ function refreshMeals(){
+  if(!validDate(date.value))return;
+  const previous=meal.value;meal.replaceChildren();
+  for(const {name,index,time} of mealSlots(date.value))option(meal,String(index),name+' · '+time);
+  if([...meal.options].some(o=>o.value===previous))meal.value=previous;
+ }
+ function mealPortions(){
+  const slot=mealSlots(date.value).find(slot=>String(slot.index)===meal.value);
+  count.value=slot?.portions??r.portions??prepState.schedule.family.people;
+ }
+ refreshMeals();mealPortions();
+ date.addEventListener('change',()=>{refreshMeals();mealPortions();});
+ meal.addEventListener('change',mealPortions);
  const status=el('p','status');status.setAttribute('role','status');
  const button=btn('Добавить в меню','action',()=>{
   if(!date.reportValidity()||!count.reportValidity()||!validDate(date.value))return;
