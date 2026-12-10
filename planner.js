@@ -9,8 +9,11 @@ const mealPools=[
 const plannedGroup={id:'planned',title:'По моему плану',when:'Меню, события и заготовки',items:[]};
 const scheduledDemand=new Map(),extraProducts=new Map();
 let plannerDate='',shoppingThrough='',timelinePeriod='7';
+let pickedDay=false,calendarProfile;
 const longDate=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
 const shortDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'});
+const weekLabel=new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'});
+const dateHeading=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
 const normalizedName=name=>name.trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
 
 function validDate(value){
@@ -206,7 +209,7 @@ function generateDialog(trigger){
  overwrite.type='checkbox';periods.forEach(([value,text])=>option(range,value,text));
  plannerForm('Составить меню',[label('С какого дня',start),label('Период',range),label('Порций на блюдо',servings),label('Пересоставить уже заполненные дни',overwrite)],()=>{
   if(!validDate(start.value))return 'Укажи дату.';
-  generateSchedule(start.value,range.value,Number(servings.value),overwrite.checked);plannerDate=start.value;
+  generateSchedule(start.value,range.value,Number(servings.value),overwrite.checked);plannerDate=start.value;pickedDay=true;
  },trigger);
 }
 function changeMeal(date,index,trigger){
@@ -229,57 +232,121 @@ function legacySlot(date){
  return null;
 }
 function plannerMealCard(name,index,title,options,servings,edit){
- const card=el('article','sheet planner-meal'),copy=el('div','planner-meal-copy'),meal=el('p','planner-meal-label');
+ const card=el('article','planner-meal'),copy=el('div','planner-meal-copy'),meal=el('p','planner-meal-label');
+ const illustrations=['sun','bowl','moon'];
  const id=options[0]?.id;
- meal.append(icon(['sun','bowl','moon'][index]),el('span','',name));copy.append(meal);
+ const photo=id?catalogImage(id):null;
+ meal.append(icon(illustrations[index]),el('span','',name));
+ if(photo){
+  const media=el('div','planner-meal-media');media.append(photo,meal);card.append(media);
+ }else{
+  card.classList.add('planner-meal-no-photo');copy.append(meal);
+ }
  if(id){
-  const photo=catalogImage(id);
-  if(photo)card.append(photo);
   const recipe=recipeButton(title,options);
   recipe.addEventListener('click',()=>{if(servings&&modalOptions.length){portions=Math.min(servings,100);paintRecipe();}});
   copy.append(recipe);
- }else copy.append(el('strong','',title||'Свободно'));
- if(servings)copy.append(el('span','muted',servings+' порц.'));
+ }else copy.append(el('h3','planner-meal-title',title||'Блюдо не выбрано'));
+ const tools=el('div','planner-meal-tools');
+ if(servings)tools.append(el('span','muted',servings+' порц.'));
  if(id&&bookedRecipeId(id)&&!plannedIngredients(id))copy.append(el('span','muted','Продукты добавляются вручную'));
- copy.append(edit);card.append(copy);return card;
+ tools.append(edit);copy.append(tools);card.append(copy);return card;
 }
-function renderDayPlanner(){
- if(!plannerDate)plannerDate=isoToday();
- const date=plannerInput('date',plannerDate),make=btn('Составить меню','action',()=>generateDialog(make),'plus');
- const controls=el('div','planner-actions planner-day-nav');
- date.setAttribute('aria-label','Дата меню');
- date.addEventListener('change',()=>{if(validDate(date.value)){plannerDate=date.value;render();}});
- controls.append(btn('Предыдущий день','planner-arrow',()=>{plannerDate=shiftDate(plannerDate,-1);render();},'left'),date,
-  btn('Следующий день','planner-arrow',()=>{plannerDate=shiftDate(plannerDate,1);render();},'right'),btn('Сегодня','action soft',()=>{plannerDate=isoToday();render();}));
- app.append(sectionHead('Меню дня',displayDate(plannerDate),make),controls);
- const cards=el('div','planner-meals'),custom=prepState.schedule.days[plannerDate],legacy=useStarterMenu()?legacySlot(plannerDate):null;
- mealNames.forEach((name,index)=>{
+function dayMeals(date){
+ const custom=prepState.schedule.days[date],legacy=useStarterMenu()?legacySlot(date):null;
+ return mealNames.map((name,index)=>{
   const key=legacy&&slotId(...legacy,index),entry=key?menuAt(key):null;
   const personal=Object.hasOwn(custom||{},index),meal=custom?.[index],recipe=meal&&recipeData[meal.id];
   const festive=!personal&&entry&&fromHoliday.test(entry.title);
-  const edit=btn(festive?'Праздничное меню':'Изменить','action soft',()=>{
-   if(festive)switchTab('holiday',true);
-   else if(personal||!key)changeMeal(plannerDate,index,edit);
-   else editMeal(key,displayDate(plannerDate)+' · '+name,edit);
-  });
-  const opts=personal?(recipe?[optionFor(recipe.id)]:[]):entry&&!festive?menuOptions(entry.title,entry.recipeId):[];
-  cards.append(plannerMealCard(name,index,personal?recipe?.title:entry?.title,opts,personal?meal?.portions:entry?.portions,edit));
+  const title=personal?(recipe?.title||(meal?'Рецепт загружается…':'')):entry?.title||'';
+  return {name,index,key,personal,festive,title,servings:personal?meal?.portions:entry?.portions,
+   options:personal?(recipe?[optionFor(recipe.id)]:[]):entry&&!festive?menuOptions(entry.title,entry.recipeId):[]};
  });
- app.append(cards);
+}
+function selectDay(date,focusCalendar=false){
+ plannerDate=date;pickedDay=true;render();
+ if(focusCalendar)app.querySelector('.planner-date[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+function initialDay(){
+ const today=isoToday();
+ for(let offset=0;offset<=14;offset++){
+  const date=shiftDate(today,offset);
+  if(dayMeals(date).some(meal=>meal.title))return date;
+ }
+ return today;
+}
+function dayCalendar(){
+ const calendar=el('section','planner-calendar'),controls=el('div','planner-calendar-controls');
+ const date=plannerInput('date',plannerDate),strip=el('div','planner-date-row'),days=el('div','planner-date-grid');
+ calendar.setAttribute('aria-label','Выбор дня');
+ date.setAttribute('aria-label','Выбрать дату');
+ date.addEventListener('change',()=>{if(validDate(date.value))selectDay(date.value,true);});
+ controls.append(btn('Сегодня','planner-text-button',()=>selectDay(isoToday(),true)),date);
+ const prev=btn('Предыдущий день','planner-arrow',()=>selectDay(shiftDate(plannerDate,-1),true),'left');
+ const next=btn('Следующий день','planner-arrow',()=>selectDay(shiftDate(plannerDate,1),true),'right');
+ const weekday=new Date(plannerDate+'T12:00:00Z').getUTCDay(),monday=shiftDate(plannerDate,-((weekday+6)%7));
+ for(let i=0;i<7;i++){
+  const date=shiftDate(monday,i),label=weekLabel.format(new Date(date+'T12:00:00Z'));
+  const button=btn('','planner-date',()=>selectDay(date,true));
+  const scheduled=dayMeals(date).some(meal=>meal.title);
+  button.setAttribute('aria-label',displayDate(date)+(scheduled?', есть меню':''));
+  button.setAttribute('aria-pressed',String(date===plannerDate));
+  button.append(el('span','planner-date-weekday',label),el('strong','planner-date-number',String(Number(date.slice(-2)))));
+  if(scheduled)button.classList.add('planner-date-has-menu');
+  days.append(button);
+ }
+ strip.append(prev,days,next);calendar.append(controls,strip);return calendar;
+}
+function mealEditButton(meal){
+ const edit=btn(meal.festive?'Праздничное меню':meal.title?'Изменить':'Добавить блюдо','planner-text-button',()=>{
+  if(meal.festive)switchTab('holiday',true);
+  else if(meal.personal||!meal.key)changeMeal(plannerDate,meal.index,edit);
+  else editMeal(meal.key,displayDate(plannerDate)+' · '+meal.name,edit);
+ });
+ if(!meal.festive)edit.setAttribute('aria-label',(meal.title?'Изменить ':'Добавить на ')+meal.name.toLocaleLowerCase('ru'));
+ return edit;
+}
+function emptyDay(meals){
+ const feature=el('section','planner-empty'),photo=el('img','planner-empty-photo'),copy=el('div','planner-empty-copy');
+ const make=btn('Составить меню','action',()=>generateDialog(make),'plus');
+ const manual=el('div','planner-empty-manual');
+ photo.src='menu-hero.webp';photo.alt='';photo.fetchPriority='high';
+ for(const {name,index} of meals){
+  const add=btn(name,'planner-empty-slot',()=>changeMeal(plannerDate,index,add),['sun','bowl','moon'][index]);
+  add.setAttribute('aria-label','Добавить блюдо на '+name.toLocaleLowerCase('ru'));manual.append(add);
+ }
+ copy.append(el('h2','','Что приготовим?'),el('p','','На этот день меню ещё не составлено.'),make,manual);
+ feature.append(photo,copy);return feature;
+}
+function renderDayPlanner(){
+ if(calendarProfile!==activeProfile){calendarProfile=activeProfile;pickedDay=false;}
+ if(!plannerDate||(!pickedDay&&plannerDate===isoToday()))plannerDate=initialDay();
+ const day=el('div','planner-day'),heading=el('header','planner-day-header'),title=el('div','planner-day-title');
+ const meals=dayMeals(plannerDate),hasMenu=meals.some(meal=>meal.title);
+ const date=new Date(plannerDate+'T12:00:00Z');
+ const subheading=el('p','',(plannerDate===isoToday()?'Сегодня · ':'')+weekLabel.format(date)+', '+dateHeading.format(date));
+ title.append(el('h1','','Меню дня'),subheading);
+ const headingActions=el('div','planner-heading-actions');
+ headingActions.append(btn('Меню по датам','planner-outline',()=>switchTab('timeline',true),'calendar'));
+ if(hasMenu){
+  const make=btn('Составить меню','action',()=>generateDialog(make),'plus');
+  headingActions.append(make);
+ }
+ heading.append(title,headingActions);day.append(heading,dayCalendar());
+ if(hasMenu){
+  const cards=el('div','planner-meals');
+  for(const meal of meals)cards.append(plannerMealCard(meal.name,meal.index,meal.title,meal.options,meal.servings,mealEditButton(meal)));
+  day.append(cards);
+ }else day.append(emptyDay(meals));
  const batches=Object.values(prepState.schedule.batches).filter(batch=>batch.date===plannerDate);
  const events=Object.values(prepState.schedule.events).filter(event=>event.date===plannerDate);
  if(batches.length||events.length){
   const block=el('section','sheet planner-summary');block.append(el('h3','','Ещё на этот день'));
   for(const batch of batches)block.append(btn(batchTitle(batch)+' · '+batch.count+' шт.','recipe-link',()=>switchTab('prep',true)));
   for(const event of events)block.append(btn(event.title,'recipe-link',()=>switchTab('events',true)));
-  app.append(block);
+  day.append(block);
  }
- const days=el('div','daystrip planner-week');
- for(let i=-3;i<=3;i++){
-  const day=shiftDate(plannerDate,i),button=btn(displayDate(day,true),'',()=>{plannerDate=day;render();});
-  button.setAttribute('aria-pressed',String(day===plannerDate));days.append(button);
- }
- app.append(days,btn('Посмотреть меню по датам','action soft',()=>switchTab('timeline',true),'calendar'));
+ app.append(day);
 }
 function renderMenuTimeline(){
  if(!plannerDate)plannerDate=isoToday();
@@ -300,7 +367,7 @@ function renderMenuTimeline(){
   });
   const row=el('article','sheet planner-entry'),copy=el('div');
   copy.append(el('h3','',displayDate(date)),el('p','muted',names.filter(Boolean).join(' · ')||'Меню пока нет'));
-  row.append(copy,btn('Открыть день','action soft',()=>{plannerDate=date;switchTab('menu',true);},'calendar'));list.append(row);
+  row.append(copy,btn('Открыть день','action soft',()=>{plannerDate=date;pickedDay=true;switchTab('menu',true);},'calendar'));list.append(row);
  }
  app.append(list);
 }

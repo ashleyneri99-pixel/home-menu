@@ -4,19 +4,57 @@
 .top .cloud-button{min-height:38px;margin-left:0}
 main.wrap{padding-top:27px}
 .planner-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.planner-day-nav{margin:0 0 15px}
-.planner-day-nav input,.planner-form input:not([type=checkbox]),.planner-form select{min-width:0;width:100%;font-size:16px;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-.planner-day-nav input{width:auto;max-width:100%}
-.planner-arrow{min-width:44px;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--wine);font-size:0}
-.planner-meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.planner-meal{display:flex;flex-direction:column;overflow:hidden;min-width:0}
-.planner-meal>.recipe-photo{width:100%;aspect-ratio:1.75;max-width:none;height:auto;margin:0;border-radius:0}
-.planner-meal-copy{padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;flex:1}
-.planner-meal-copy .action{margin-top:auto}
-.planner-meal-copy .recipe-link{font-size:1.14rem;text-align:left;overflow-wrap:anywhere}
-.planner-meal-label{display:flex;gap:6px;align-items:center;color:var(--wine);font-weight:700;font-size:.86rem}
-.planner-week{margin:13px 0}
-.planner-week button{min-height:42px}
+.planner-form input:not([type=checkbox]),.planner-form select{min-width:0;width:100%;font-size:16px;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.planner-day{--day-paper:#fffaf6;--day-line:#e9d9cf;--day-wine:#62243c;--day-ink:#342229;display:grid;gap:20px;padding:9px 0 30px}
+body:has(.planner-day){background:#f8f2ed}
+body:has(.planner-day)>.foot{display:none}
+.planner-day-header{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap}
+.planner-day-title h1{font-size:clamp(3.2rem,7vw,5.25rem);line-height:.98;color:var(--day-ink)}
+.planner-day-title p{margin-top:8px;color:#764a52;font-size:1rem}
+.planner-day-title p:first-letter{text-transform:uppercase}
+.planner-heading-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:4px}
+.planner-outline{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:8px 13px;border:1px solid var(--day-line);border-radius:11px;background:var(--day-paper);color:var(--day-wine);font-weight:700;font-size:.9rem}
+.planner-outline .ico{width:17px;height:17px}
+.planner-outline:hover,.planner-text-button:hover,.planner-arrow:hover{background:#f2e4df}
+.planner-calendar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--day-line);border-radius:19px;background:var(--day-paper)}
+.planner-date-row{grid-row:1;grid-column:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px}
+.planner-date-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.planner-calendar-controls{grid-row:1;grid-column:2;display:flex;align-items:center;gap:8px;border-left:1px solid var(--day-line);padding-left:12px}
+.planner-calendar-controls input{border:1px solid var(--day-line);border-radius:9px;background:var(--day-paper);color:var(--day-ink);padding:7px;min-height:37px;width:135px;font-size:16px}
+.planner-arrow{width:37px;min-height:42px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--day-wine);font-size:0}
+.planner-date{position:relative;display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:58px;padding:5px 0 8px;border:0;border-radius:11px;color:var(--day-ink);background:none;line-height:1.05}
+.planner-date:hover{background:#f7ebe5}
+.planner-date-weekday{color:#785962;text-transform:capitalize;font-size:.73rem;font-weight:600}
+.planner-date-number{font-variant-numeric:tabular-nums;font-size:1.2rem;font-weight:650}
+.planner-date[aria-pressed=true]{background:var(--day-wine);color:#fff8f4}
+.planner-date[aria-pressed=true] .planner-date-weekday{color:#f4dce4}
+.planner-date-has-menu::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:#a85c67}
+.planner-date-has-menu[aria-pressed=true]::after{background:#f3c6a5}
+.planner-text-button{align-self:center;min-height:37px;padding:5px 9px;border:0;border-radius:8px;background:none;color:var(--day-wine);font-size:.84rem;font-weight:700}
+.planner-empty{position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:center;min-height:clamp(315px,35vw,425px);border-radius:24px;color:#fff4ea;background:#391927;box-shadow:0 16px 40px #592d391e}
+.planner-empty-photo{position:absolute;z-index:-3;inset:0 0 0 auto;width:76%;height:100%;object-fit:cover;object-position:55% 50%}
+.planner-empty::before{content:'';position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#391927 15%,#391927 25%,#391927de 40%,#39192712 70%)}
+.planner-empty-copy{display:grid;justify-items:start;gap:10px;padding:clamp(25px,5vw,67px);max-width:650px}
+.planner-empty-copy h2{color:#fff4ea;font-size:clamp(2.8rem,5.5vw,5rem);line-height:.99;letter-spacing:-.05em}
+.planner-empty-copy p{color:#f0d7dc;font-size:1rem;margin-bottom:7px}
+.planner-empty-copy>.action{background:#f3c5a5;color:#42222b;padding-inline:16px}
+.planner-empty-manual{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.planner-empty-slot{display:flex;align-items:center;gap:5px;min-height:36px;border:1px solid #e4bbaf68;border-radius:9px;background:#3a192c88;color:#fff1e7;padding:5px 8px;font-size:.8rem}
+.planner-empty-slot:hover{background:#622b42}
+.planner-empty-slot .ico{width:15px;height:15px}
+.planner-meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.planner-meal{display:flex;flex-direction:column;overflow:hidden;min-width:0;border:1px solid var(--day-line);border-radius:18px;background:var(--day-paper);box-shadow:0 7px 18px #522d3011}
+.planner-meal-media{position:relative;isolation:isolate;aspect-ratio:1.67;background:#5d3443;overflow:hidden}
+.planner-meal-media>.recipe-photo{width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border-radius:0}
+.planner-meal-copy{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1;padding:13px 15px}
+.planner-meal-copy .recipe-link,.planner-meal-title{font:500 clamp(1.38rem,2.25vw,1.93rem)/1.06 Georgia,serif;color:var(--day-ink);letter-spacing:-.035em;text-align:left;overflow-wrap:anywhere}
+.planner-meal-copy .recipe-link:hover{text-decoration:underline;text-underline-offset:.18em}
+.planner-meal-tools{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;margin-top:auto}
+.planner-meal-tools .planner-text-button{margin-left:auto}
+.planner-meal-label{display:flex;align-items:center;gap:6px;color:var(--day-wine);font-weight:700;font-size:.82rem}
+.planner-meal-media .planner-meal-label{position:absolute;top:10px;left:10px;padding:5px 8px;border-radius:8px;background:#fff9f0ee;box-shadow:0 1px 5px #34222930}
+.planner-meal-label .ico{width:15px;height:15px}
+.planner-meal-no-photo{background:linear-gradient(155deg,#fffaf6 18%,#f4e3de 100%);min-height:125px}
 .planner-summary,.planner-section{margin:14px 0}
 .planner-summary,.planner-entry{padding:14px}
 .planner-summary>.recipe-link{display:block;text-align:left}
@@ -49,14 +87,36 @@ main.wrap{padding-top:27px}
  .nav button[aria-current="page"]{border-top-color:var(--wine);background:#f8eaf0}
  .nav button .ico{width:23px;height:23px}
  main.wrap{padding-top:16px}
- .planner-meals{grid-template-columns:minmax(0,1fr);gap:10px}
- .planner-meal{display:grid;grid-template-columns:minmax(0,114px) minmax(0,1fr);min-height:124px}
- .planner-meal:not(:has(>.recipe-photo)){grid-template-columns:minmax(0,1fr);min-height:0}
- .planner-meal>.recipe-photo{aspect-ratio:auto;height:100%;min-height:124px}
- .planner-meal-copy{min-width:0;padding:10px}
- .planner-meal-copy .recipe-link{font-size:1rem}
- .planner-meal-copy .action{min-height:36px;padding:5px 9px}
- .planner-week button{min-width:0;font-size:.75rem;padding-inline:0;white-space:normal}
+ .planner-day{gap:12px;padding-top:1px}
+ .planner-day-title h1{font-size:clamp(2.75rem,12.7vw,4.1rem)}
+ .planner-day-title p{margin-top:5px;font-size:.91rem}
+ .planner-heading-actions{padding-bottom:0}
+ .planner-heading-actions .action,.planner-outline{min-height:38px;padding:6px 9px;font-size:.81rem}
+ .planner-calendar{grid-template-columns:minmax(0,1fr);gap:5px;padding:6px;border-radius:14px}
+ .planner-calendar-controls{grid-row:1;grid-column:1;justify-self:end;padding-left:0;border-left:0}
+ .planner-calendar-controls input{min-height:33px;width:133px}
+ .planner-date-row{grid-row:2;gap:2px}
+ .planner-date-grid{gap:2px}
+ .planner-date{min-height:50px;border-radius:7px}
+ .planner-date-number{font-size:1.08rem}
+ .planner-arrow{width:29px}
+ .planner-arrow .ico{width:16px}
+ .planner-empty{min-height:0;border-radius:17px}
+ .planner-empty-photo{width:100%;height:100%;object-position:65% 47%}
+ .planner-empty::before{background:linear-gradient(90deg,#391927fa,#391927a0 73%,#3919273a)}
+ .planner-empty-copy{padding:24px 18px;gap:8px}
+ .planner-empty-copy h2{font-size:2.65rem;max-width:6.5em}
+ .planner-empty-copy p{font-size:.9rem;margin-bottom:3px}
+ .planner-empty-slot{min-height:36px}
+ .planner-meals{grid-template-columns:minmax(0,1fr);gap:9px}
+ .planner-meal{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);min-height:123px;border-radius:13px}
+ .planner-meal-no-photo{grid-template-columns:minmax(0,1fr);min-height:0}
+ .planner-meal-media{aspect-ratio:auto;min-height:100%}
+ .planner-meal-media .recipe-photo-tile{width:max(100%,152px);left:50%;transform:translate(-50%,-50%)}
+ .planner-meal-media .planner-meal-label{top:6px;left:6px;padding:4px 5px;font-size:.72rem}
+ .planner-meal-label .ico{width:13px;height:13px}
+ .planner-meal-copy{min-width:0;padding:10px;gap:5px}
+ .planner-meal-copy .recipe-link,.planner-meal-title{font-size:1.32rem}
  .ingredient-row{grid-template-columns:1fr .8fr}
  .ingredient-row label:first-child{grid-column:1/-1}
  .ingredient-row button{justify-self:start}
