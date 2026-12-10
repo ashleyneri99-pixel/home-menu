@@ -384,3 +384,15 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .prep-breakdown>div{padding:6px;border-radius:7px;background:var(--blush);color:var(--wine2)}
 .prep-breakdown dt{font-size:.72rem;line-height:1.2}
 .prep-breakdown dd{margin:2px 0 0;font-size:.86rem;font-weight:750}
+.prep-period{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 15px;margin-bottom:12px}
+.prep-period-heading h3,.prep-period-heading p{margin:0}
+.prep-period-heading p{margin-top:4px}
+.prep-period-fields{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.prep-period-fields label{display:grid;gap:3px;color:var(--muted);font-size:.84rem}
+.prep-period-fields input{width:140px;min-height:41px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
+.prep-period .status{width:100%;margin:0}
+.prep-period .status:empty{display:none}
+@media(max-width:600px){.prep-period-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.prep-period-fields input{width:100%;min-width:0}.prep-period-fields button{grid-column:1/-1}}
+.cookbook-excluded{align-self:flex-start;border-radius:5px;padding:2px 6px;background:var(--blush);color:var(--wine2);font-size:.72rem;line-height:1.35}
+.planner-side-link{align-self:flex-start;border:0;border-radius:6px;padding:5px 7px;background:var(--blush);color:var(--wine2);font-size:.77rem;font-weight:650;text-align:left}
+.planner-side-link:hover{text-decoration:underline}

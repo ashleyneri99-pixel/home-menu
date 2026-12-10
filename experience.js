@@ -59,7 +59,7 @@ function mealSlots(date=plannerDate||isoToday()){
   .sort((a,b)=>a.time.localeCompare(b.time));
 }
 function recipeAllowed(recipe){
- if(!recipe)return false;
+ if(!recipe||prepState.schedule.blockedRecipes[recipe.id])return false;
  const excluded=prepState.schedule.preferences.allergies;
  if(!excluded.length)return true;
  if(!recipe.ingredients?.length)return false;

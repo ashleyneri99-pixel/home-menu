@@ -17,7 +17,7 @@ function validRecipeMacros(values){
  return Array.isArray(values)&&values.length===4&&values.every(n=>Number.isFinite(n)&&n>=0&&n<=10000);
 }
 function sanitizeHousehold(input){
- const recipes={},favorites={},products={},cooked={},freezerUsed={};
+ const recipes={},products={},cooked={},freezerUsed={};
  for(const [id,r] of Object.entries(input?.recipes||{}).slice(0,200)){
   if(!privateRecipe(id)||!Array.isArray(r?.ingredients))continue;
   const title=safeText(r.title,100),method=safeText(r.method,2500);
@@ -27,9 +27,11 @@ function sanitizeHousehold(input){
   if(validRecipePhoto(r.photo))recipe.photo=r.photo;
   if(validRecipeMacros(r.macros?.v))recipe.macros={v:r.macros.v,note:'Указано в моём рецепте'};
  }
- for(const [id,marked] of Object.entries(input?.favorites||{}).slice(0,1000)){
-  if(marked===true&&(privateRecipe(id)?Object.hasOwn(recipes,id):recipeExists(id)))favorites[id]=true;
+ function recipeFlags(values){
+  return Object.fromEntries(Object.entries(values||{}).slice(0,1000).filter(([id,marked])=>
+   marked===true&&(privateRecipe(id)?Object.hasOwn(recipes,id):recipeExists(id))));
  }
+ const favorites=recipeFlags(input?.favorites),blockedRecipes=recipeFlags(input?.blockedRecipes);
  for(const [id,item] of Object.entries(input?.inventoryItems||{}).slice(0,600)){
   const name=safeText(item?.name,70);
   if(/^planned-[a-z0-9-]{1,500}$/.test(id)&&name&&Object.hasOwn(unitLabels,item.unit))products[id]={name,unit:item.unit};
@@ -43,7 +45,7 @@ function sanitizeHousehold(input){
  }
  const people=integer(input?.family?.people,60)?input.family.people:2;
  const children=Number.isInteger(input?.family?.children)?Math.max(0,Math.min(people,input.family.children)):0;
- return {recipes,favorites,inventoryItems:products,cooked,freezerUsed,family:{people,children},preferences:sanitizedPreferences(input?.preferences),shopping:sanitizedShopping(input?.shopping)};
+ return {recipes,favorites,blockedRecipes,inventoryItems:products,cooked,freezerUsed,family:{people,children},preferences:sanitizedPreferences(input?.preferences),shopping:sanitizedShopping(input?.shopping)};
 }
 function installHouseholdRecipes(){
  for(const id of Object.keys(recipeData))if(privateRecipe(id))delete recipeData[id];
