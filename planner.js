@@ -1,10 +1,16 @@
 'use strict';
 
 const periods=[['1','День'],['7','Неделя'],['month','Месяц']];
+const dinnerRecipes=['pasta','plov','pork-stew','rice-chicken','fish','goulash','lavash','tefteli','manty','funchoza','roast','curry','potato-fritters','pasta-eggs'];
+const lunchGroups=[
+ ['borsch','meatball-soup','cheese-soup','cabbage-soup','chicken-soup','okroshka'],
+ dinnerRecipes.concat('bean-stew'),
+ ['krab','holiday-funchoza']
+];
 const mealPools=[
  ['omelet','eggs','curd','chicken-toast','fish-toast','curd-pancakes'],
- ['borsch','meatball-soup','cheese-soup','cabbage-soup','chicken-soup','bean-stew','okroshka'],
- ['pasta','plov','pork-stew','rice-chicken','fish','goulash','lavash','tefteli','manty','funchoza','roast','curry','potato-fritters','pasta-eggs']
+ lunchGroups.flat(),
+ dinnerRecipes
 ];
 const plannedGroup={id:'planned',title:'По моему плану',when:'Меню, события и заготовки',items:[]};
 const scheduledDemand=new Map(),extraProducts=new Map();
@@ -202,19 +208,24 @@ function generateSchedule(start,range,portions,replaceExisting=false){
  const schedule=prepState.schedule,allowed=Object.values(recipeData).filter(recipe=>recipeAllowed(recipe)&&(!schedule.family.children||recipe.id!=='curry'));
  const allowedIds=new Set(allowed.map(recipe=>recipe.id));
  const primary=mealPools.map(pool=>pool.filter(id=>allowedIds.has(id)));
+ const lunches=lunchGroups.map(pool=>pool.filter(id=>allowedIds.has(id))).filter(pool=>pool.length);
  const snacks=allowed.filter(recipe=>(categoriesFor(recipe).includes('Закуски')||['curd','veg-sticks'].includes(recipe.id))&&plannedIngredients(recipe.id)).map(recipe=>recipe.id);
  const offsets=new Map();
  let generated=0,unfilled=0;
  for(let i=0;i<rangeDays(start,range);i++){
   const date=shiftDate(start,i),day=schedule.days[date],meals=dayMeals(date);
+  const lunchIndex=lunches.length?((Date.parse(date+'T00:00:00Z')/86400000)%lunches.length+lunches.length)%lunches.length:0;
   const keep=meal=>schedule.cooked[date+'-'+meal.index]||!replaceExisting&&(Object.hasOwn(day||{},meal.index)||meal.title);
   const used=new Set(meals.filter(keep).flatMap(meal=>meal.options.map(option=>option.id)));
   for(const meal of meals){
    if(keep(meal))continue;
-   const pool=primary[meal.index]??(meal.type==='breakfast'?primary[0]:meal.type==='snack'?snacks:primary[2]);
+   const isLunch=meal.index===1&&lunches.length>0;
+   const pool=isLunch?lunches[lunchIndex]:primary[meal.index]??(meal.type==='breakfast'?primary[0]:meal.type==='snack'?snacks:primary[2]);
    if(!pool.length){unfilled++;continue;}
-   if(!offsets.has(meal.index))offsets.set(meal.index,Math.floor(Math.random()*pool.length));
-   const offset=(offsets.get(meal.index)+i)%pool.length;
+   const orderKey=isLunch?'lunch-'+lunchIndex:meal.index;
+   if(!offsets.has(orderKey))offsets.set(orderKey,Math.floor(Math.random()*pool.length));
+   const rotation=isLunch?Math.floor(i/lunches.length):i;
+   const offset=(offsets.get(orderKey)+rotation)%pool.length;
    const id=pool.slice(offset).concat(pool.slice(0,offset)).find(candidate=>!used.has(candidate))??pool[offset];
    (schedule.days[date]??={})[meal.index]={id,portions:meal.portions??portions};
    used.add(id);generated++;
