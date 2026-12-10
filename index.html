@@ -658,7 +658,7 @@ renderRecipeResults=function(){
  const needle=recipeQuery.toLocaleLowerCase('ru').trim();
  const listed=Object.values(recipeData).filter(r=>(recipeGroup==='all'||recipeGroup==='home'&&!r.source||recipeGroup==='books'&&r.source||r.kind===recipeGroup)&&
   [r.title,r.source,r.kind,...r.ingredients].filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(needle));
- if(!listed.length){target.append(el('p','notice',recipeGroup==='books'&&!cloudSession?'Войди через «Синхронизация», чтобы открыть свою книгу рецептов.':'Рецепты не найдены.'));return;}
+ if(!listed.length){target.append(el('p','notice',recipeGroup==='books'&&bookCatalogLoading?'Загружаю рецепты из книг…':recipeGroup==='books'&&bookCatalogFailed?'Не удалось загрузить рецепты. Обнови страницу.':'Рецепты не найдены.'));return;}
  const limit=30;recipePage=Math.min(recipePage,Math.ceil(listed.length/limit)-1);
  const gallery=el('div','recipe-gallery');target.append(gallery);
  for(const r of listed.slice(recipePage*limit,(recipePage+1)*limit)){
@@ -1125,7 +1125,7 @@ function addRecipeToMenu(r){
  });
  details.append(label('День и приём пищи',destination),add);return details;
 }
-let recipeGroup='all',recipePage=0,catalogLoadedFor='';
+let recipeGroup='all',recipePage=0;
 function safeBookList(value){
  if(!Array.isArray(value))return [];
  return value.filter(r=>r&&bookedRecipeId(r.id)&&typeof r.title==='string'&&typeof r.source==='string'&&Array.isArray(r.ingredients)&&typeof r.method==='string')
@@ -1136,18 +1136,22 @@ function installBookList(value){
  for(const r of books){recipeData[r.id]=r;if(!recipeByTitle.has(r.title))recipeByTitle.set(r.title,r.id);menuTitles.add(r.title);}
  return books.length;
 }
-async function loadPrivateRecipes(){
- if(!cloudSession?.uid||catalogLoadedFor===cloudSession.uid)return;
- const uid=cloudSession.uid,storage=key+'-recipe-library';
- const cached=readCloud(storage);
- if(cached?.uid===uid)installBookList(cached.recipes);
+async function loadPublicRecipes(){
  try{
-  const [row]=await cloudRequest('/rest/v1/recipe_library?owner_id=eq.'+encodeURIComponent(uid)+'&select=recipes');
-  if(row&&cloudSession?.uid===uid){installBookList(row.recipes);writeCloud(storage,{uid,recipes:row.recipes});}
-  catalogLoadedFor=uid;if(tab==='recipes'||tab==='overview'||tab==='holiday')render();
- }catch{}
+  const files=["book-recipes-1.json","book-recipes-2.json","book-recipes-3.json","book-recipes-4.json"];
+  const books=await Promise.all(files.map(async file=>{
+   const response=await fetch(new URL(file,location.href));
+   if(!response.ok)throw Error('Catalog '+response.status);
+   return response.json();
+  }));
+  installBookList(books.flat());
+  if(tab==='recipes'||tab==='overview'||tab==='holiday')render();
+ }catch{
+  bookCatalogFailed=true;
+  if(tab==='recipes')renderRecipeResults();
+ }finally{bookCatalogLoading=false;if(tab==='recipes')renderRecipeResults();}
 }
-
+let bookCatalogLoading=true,bookCatalogFailed=false;
 const cloudConfig={url:'https://mqfjudupqpcayjkoernk.supabase.co',key:'sb_publishable_MgH9LO0mxm9AcuvuS47dTA_RGzAblqQ'};
 const syncMetaKey=key+'-sync-v1';
 const sessionKey=key+'-session-v1';
@@ -1245,7 +1249,6 @@ async function syncCloud(create=false){
  runningCloud=true;syncButton.disabled=true;
  const epoch=sessionEpoch;
  try{
-  loadPrivateRecipes();
   const uid=cloudSession.uid,path='/rest/v1/menu_sync?owner_id=eq.'+encodeURIComponent(uid);
   for(let turn=0;turn<4;turn++){
    const [row]=await cloudRequest(path+'&select=payload,revision,updated_at');
@@ -1332,7 +1335,7 @@ async function acceptCloudLink(){
  }catch{cloudMessage='Ссылка недействительна. Запроси новую.';showCloud();}
 }
 acceptCloudLink();
-loadPrivateRecipes();
+loadPublicRecipes();
 
 render();
 </script></body></html>
