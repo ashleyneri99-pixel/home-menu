@@ -807,7 +807,7 @@ renderRecipeResults=function(){
   const preview=catalogImage(r.id),copy=el('span','cookbook-copy');
   b.append(preview);
   const info=el('span','muted',r.source||((r.kind==='side'||r.kind==='sauce')?accompanGroup[r.kind]:r.yieldText));
-  if(r.source)copy.append(el('span','book-card-category',r.kind));
+  if(r.source)copy.append(el('span','book-card-category',r.category||r.kind));
   copy.append(el('span','cookbook-title',r.title),info);
   if(prepState.schedule.blockedRecipes[r.id])copy.append(el('span','cookbook-excluded','Исключён из меню'));
   copy.append(el('span','cookbook-open','Открыть рецепт →'));
@@ -1342,7 +1342,7 @@ function installBookList(value){
 }
 async function loadPublicRecipes(){
  try{
-  const files=["book-recipes-1.json","book-recipes-2.json","book-recipes-3.json","book-recipes-4.json"];
+  const files=['book-recipes-1.json?v=27','book-recipes-2.json','book-recipes-3.json?v=27','book-recipes-4.json'];
   const books=await Promise.all(files.map(async file=>{
    const response=await fetch(new URL(file,location.href),{cache:'no-cache'});
    if(!response.ok)throw Error('Catalog '+response.status);
