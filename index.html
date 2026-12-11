@@ -699,6 +699,7 @@ renderHoliday=function(){
  copy.append(actions);hero.append(image,copy);page.append(hero);
  const tools=el('div','sheet holiday-tools'),tabs=el('nav','holiday-jumps');
  tabs.setAttribute('aria-label','Разделы новогоднего стола');
+ tabs.append(btn('К праздникам','action soft',()=>switchTab('events',true)));
  for(const [id,title] of [['holiday-menu','Меню'],['holiday-service','Подача по дням'],['holiday-prep','Подготовка']]){
   tabs.append(btn(title,'action soft',()=>document.getElementById(id)?.scrollIntoView({block:'start',behavior:'auto'})));
  }
