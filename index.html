@@ -84,7 +84,7 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 <main class="wrap" id="main"></main>
 <script src="household.js?v=28"></script>
 <script src="experience.js?v=28"></script>
-<script src="shopping.js?v=25"></script>
+<script src="shopping.js?v=31"></script>
 <script src="planner.js?v=29"></script>
 <script src="storage-guide.js?v=26"></script>
 <script src="book-photos.js?v=26"></script>
@@ -312,7 +312,22 @@ recipeData['pasta-eggs']={id:'pasta-eggs',title:'Макароны с яйцом,
  ingredients:['Макароны — 90 г','Яйца — 1 шт.','Морковь — 40 г','Лук — 35 г','Растительное масло — 1 ч. л.','Соль по вкусу'],
  method:'Отвари макароны. Нарежь лук, натри морковь и обжарь их до мягкости. Добавь макароны и взбитое яйцо. Перемешивай на среднем огне, пока яйцо полностью не схватится.'};
 recipeData['event-apples']={id:'event-apples',title:'Печёные яблоки с корицей',yieldText:'1 порция',category:'Десерты',ingredients:['Яблоко — 150 г','Корица по вкусу'],method:'Удалить сердцевину, посыпать корицей и запекать около 25 минут при 180 °C.'};
-const soups=new Set(['borsch','meatball-soup','dumpling-soup','cheese-soup','cabbage-soup','chicken-soup']);
+const soups=new Set(['borsch','meatball-soup','dumpling-soup','cheese-soup','cheese-sausage-soup','cabbage-soup','chicken-soup']);
+recipeData['cheese-sausage-soup']={
+ id:'cheese-sausage-soup',title:'Сырный суп с копчёной колбасой',yieldText:'1 тарелка',categories:['Супы','Обед'],
+ photo:'recipe-cheese-sausage-soup.webp',illustrated:true,
+ ingredients:['Вода — 250 мл','Картофель — 90 г','Копчёная колбаса — 45 г','Плавленый сыр без добавок — 40 г',
+  'Морковь — 20 г','Репчатый лук — 25 г','Растительное масло — 4 мл','Укроп, соль и перец — по вкусу'],
+ method:'Нарежь картофель кубиками и вари в кипящей воде около 12 минут, до мягкости. Мелко нарежь лук, натри морковь, а колбасу нарежь тонкими полукружьями. Обжарь лук и морковь в масле 3–4 минуты, добавь колбасу и обжарь ещё 2 минуты. Переложи зажарку в кастрюлю. Убавь огонь, добавь плавленый сыр и размешай до однородности. Прогрей ещё 2–3 минуты без бурного кипения. Попробуй на соль и подай с укропом.'
+};
+recipeData['food-ru-155485']={
+ id:'food-ru-155485',title:'Тыквенный суп',yieldText:'1 тарелка',portions:6,categories:['Супы','Обед'],
+ photo:'recipe-pumpkin-soup-foodru.webp',illustrated:true,
+ siteSource:{name:'Food.ru',url:'https://food.ru/recipes/155485-tykvennyi-sup-1670934671'},
+ ingredients:['Тыква — 1800 г','Морковь — 200 г','Картофель — 360 г','Молоко — 200 мл','Сливочное масло и специи — по вкусу'],
+ method:'Нарежь тыкву, картофель и морковь кусочками. Отвари овощи до мягкости, добавь молоко, сливочное масло и специи, затем измельчи всё блендером до гладкости. При подаче можно добавить гренки, зелень, кунжут и немного копчёностей.',
+ macros:{v:[37.27,1.52,.47,8.58],per100:true,note:'По данным Food.ru для сырых продуктов.'}
+};
 recipeData.okroshka={id:'okroshka',title:'Окрошка на воде со сметаной',yieldText:'1 порция · около 400 г',ingredients:[
  'Холодная вода — 150 мл','Сметана — 30 г','Варёный картофель — 70 г','Варёная колбаса — 55 г','Свежий огурец — 50 г',
  'Редис — 35 г','Яйцо — ½ шт.','Укроп и зелёный лук — около 10 г','Соль по вкусу'
@@ -474,6 +489,11 @@ function paintRecipe(){
  };
  if(r.source)body.append(bookRecipeInfo(r));
  else add('Ингредиенты',r.ingredients,r.method);
+ if(r.siteSource){
+  const source=el('a','recipe-link','Оригинал рецепта на '+r.siteSource.name);
+  source.href=r.siteSource.url;source.target='_blank';source.rel='noopener noreferrer';
+  const line=el('p','muted');line.append(source);body.append(line);
+ }
  if(isBlocked)body.append(el('p','muted','Рецепт исключён из подбора. Чтобы снова добавить его в меню, верни его в подбор.'));
  else{
   body.append(placeRecipe(r));
@@ -802,7 +822,7 @@ renderRecipeResults=function(){
   const inGroup=recipeGroup==='side'?tags.includes('Гарниры'):recipeGroup==='sauce'?tags.includes('Соусы'):
    recipeGroup==='all'||recipeGroup==='favorites'&&prepState.schedule.favorites[r.id]||recipeGroup==='blocked'&&prepState.schedule.blockedRecipes[r.id]||recipeGroup==='mine'&&r.userRecipe||recipeGroup==='home'&&!r.source&&!r.userRecipe||recipeGroup==='books'&&r.source;
   return inGroup&&(!recipeCategory||tags.includes(recipeCategory))&&
-   [r.title,r.source,r.kind,...r.ingredients].filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(needle);
+   [r.title,r.source,r.siteSource?.name,r.kind,...r.ingredients].filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(needle);
  });
  const includesBooks=['all','books','side','sauce'].includes(recipeGroup);
  if(includesBooks&&bookCatalogFailed)target.append(el('p','notice','Рецепты из книг не загрузились. Обнови страницу.'));
@@ -816,7 +836,7 @@ renderRecipeResults=function(){
   const b=btn('','sheet cookbook-card'+(r.source?' book-recipe-card':''),()=>openRecipe(r.title,[optionFor(r.id)]));b.setAttribute('aria-haspopup','dialog');
   const preview=catalogImage(r.id),copy=el('span','cookbook-copy');
   b.append(preview);
-  const info=el('span','muted',r.source||((r.kind==='side'||r.kind==='sauce')?accompanGroup[r.kind]:r.yieldText));
+  const info=el('span','muted',r.source||r.siteSource?.name||((r.kind==='side'||r.kind==='sauce')?accompanGroup[r.kind]:r.yieldText));
   copy.append(el('span','book-card-category',recipeCategory||categoriesFor(r)[0]));
   copy.append(el('span','cookbook-title',r.title),info);
   if(prepState.schedule.blockedRecipes[r.id])copy.append(el('span','cookbook-excluded','Исключён из меню'));
@@ -958,6 +978,7 @@ const portionAmounts={
  'meatball-soup':{potato:.07,carrot:.015,14:.015,3:.006},
  'dumpling-soup':{17:.05,potato:.06,carrot:.015,14:.015,4:.009,egg:.33},
  'cheese-soup':{potato:.075,carrot:.015,14:.015,35:30/180},
+ 'cheese-sausage-soup':{potato:.09,carrot:.02,14:.025,35:40/180,40:45,8:.004},
  'cabbage-soup':{potato:.06,cabbage:.06,carrot:.015,14:.015,5:.17,9:3},
  'chicken-soup':{17:.05,potato:.07,carrot:.02,14:.02},
  'cabbage-salad':{cabbage:.13,carrot:.035,5:.44,egg:1,8:.005},
@@ -1229,6 +1250,7 @@ const recipeNutrition={
  'терияки':[520,46,14,49],'mince-pancakes':[610,32,34,43],'curd-pancakes':[446,27,19,41],
  borsch:[140,10,3,18],'meatball-soup':[205,10,11,17],'dumpling-soup':[168,13,5,17],
  'cheese-soup':[168,7,8,16],'cabbage-soup':[116,5,1,22],'chicken-soup':[136,12,3,16],
+ 'cheese-sausage-soup':[385,13,27,22],
  'cabbage-salad':[295,17,11,32],cutlet:[378,24,27,12],tefteli:[375,29,26,7],
  'fried-meatballs':[365,24,27,8],manty:[526,24,21,63],navy:[650,48,25,68],goulash:[470,48,27,8],
  'pork-stew':[656,47,25,64],'bean-stew':[470,18,7,85],chop:[480,46,32,1],fish:[252,44,8,0],
@@ -1249,8 +1271,8 @@ const illustratedSides=['side-mash','side-potatoes','side-buckwheat','side-rice'
  'sauce-tomato','sauce-cream','sauce-curry','serve-egg','serve-cream','serve-bread'];
 function bookedRecipeId(id){return typeof id==='string'&&/^book-(?:toc-)?\d+-(?:link-)?\d+(?:-\d+)?$/.test(id);}
 function makeNutrition(r){
- const section=el('section','nutrition-panel');section.append(el('h3','','КБЖУ на 1 порцию'));
  const data=r.macros??(recipeNutrition[r.id]?{v:recipeNutrition[r.id],note:'Ориентир по указанным ингредиентам'}:null);
+ const section=el('section','nutrition-panel');section.append(el('h3','',data?.per100?'КБЖУ на 100 г':'КБЖУ на 1 порцию'));
  if(!data){section.append(el('p','muted',r.userRecipe?'КБЖУ не указано.':'В источнике нет надёжных данных на порцию.'));return section;}
  const grid=el('div','nutrition-grid');
  ['ккал','Белки, г','Жиры, г','Углеводы, г'].forEach((name,i)=>{
@@ -1278,8 +1300,10 @@ function catalogImage(id){
  if(!recipe)return null;
  if(recipe.photo){
   const media=el('div','recipe-photo'),photo=el('img','user-dish-photo');
-  photo.src=recipe.photo;photo.alt='Фото блюда: '+recipe.title;photo.loading='lazy';
-  media.append(photo);return media;
+  photo.src=recipe.photo;photo.alt=(recipe.illustrated?'Иллюстрация блюда: ':'Фото блюда: ')+recipe.title;photo.loading='lazy';
+  media.append(photo);
+  if(recipe.illustrated)media.append(el('span','book-visual-label','Иллюстрация'));
+  return media;
  }
  if(Object.hasOwn(dishIllustrations,id))return dishIllustration(recipe,dishIllustrations[id]);
  const bookPhoto=bookPhotos.get(id);
