@@ -381,12 +381,12 @@ function plannerMealCard(mealData,edit){
    const sideLink=btn('Гарнир · '+title,'planner-side-link',()=>openRecipe(title,[optionFor(side)],servings));
    sideLink.setAttribute('aria-haspopup','dialog');copy.append(sideLink);
   }
+  if(bookedRecipeId(id)&&ingredientCoverage(id)!=='full')copy.append(el('span','muted',ingredientCoverage(id)==='partial'?'Проверь количества по рецепту.':'Добавь продукты вручную.'));
   copy.append(recipe);
  }else copy.append(el('h3','planner-meal-title',title||'Блюдо не выбрано'));
  const tools=el('div','planner-meal-tools');
  if(servings&&mealData&&!mealData.festive)tools.append(portionStepper(plannerDate,mealData));
  else if(servings)tools.append(el('span','muted',servings+' порц.'));
- if(id&&bookedRecipeId(id)&&ingredientCoverage(id)!=='full')copy.append(el('span','muted',ingredientCoverage(id)==='partial'?'Проверь количества по рецепту.':'Добавь продукты вручную.'));
  tools.append(edit);copy.append(tools);card.append(copy);return card;
 }
 function dayMeals(date){

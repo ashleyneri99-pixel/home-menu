@@ -50,6 +50,8 @@ body:has(.planner-day)>.foot{display:none}
 .planner-meal-copy .recipe-link,.planner-meal-title{font:500 clamp(1.38rem,2.25vw,1.93rem)/1.06 Georgia,serif;color:var(--day-ink);letter-spacing:-.035em;text-align:left;overflow-wrap:anywhere}
 .planner-meal-copy .recipe-link:hover{text-decoration:underline;text-underline-offset:.18em}
 .planner-meal-tools{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;margin-top:auto}
+.planner-meal-copy>.planner-recipe-open{margin-top:auto}
+.planner-recipe-open+.planner-meal-tools{margin-top:0}
 .planner-meal-tools .planner-text-button{margin-left:auto}
 .planner-meal-label{display:flex;align-items:center;gap:6px;color:var(--day-wine);font-weight:700;font-size:.82rem}
 .planner-meal-media .planner-meal-label{position:absolute;top:10px;left:10px;padding:5px 8px;border-radius:8px;background:#fff9f0ee;box-shadow:0 1px 5px #34222930}
@@ -136,7 +138,7 @@ body:has(.planner-day)>.foot{display:none}
 .cookbook-open{font-size:.77rem;color:var(--wine);font-weight:700}
 .recipe-modal-actions{padding:10px 16px}
 .planner-meal-copy .planner-recipe-open{min-height:35px;font-size:.79rem}
-.cooked-status{width:100%;font-size:.84rem;color:var(--wine)}
+.cooked-status{width:100%;min-height:43px;font-size:.84rem;color:var(--wine)}
 @media(max-width:700px){.nav .wrap{grid-template-columns:repeat(5,minmax(0,1fr))}.nav button{font-size:.68rem}.nav button .ico{width:20px;height:20px}.home-sections{grid-template-columns:1fr}}
 
 :root{--bg:#f8f2ed;--surface:#fffaf6;--ink:#302329;--muted:#715962;--wine:#762946;--wine2:#57223a;--deep:#28141e;--accent-ink:#fff8f4;--line:color-mix(in srgb,var(--wine) 16%,var(--surface));--blush:color-mix(in srgb,var(--wine) 9%,var(--surface))}
@@ -271,6 +273,7 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .cookbook-copy .cookbook-open{display:block;margin-top:auto;padding-top:6px;line-height:1.4}
 .cookbook-copy .book-card-category{padding-top:0}
 .user-dish-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.recipe-photo-empty{display:grid;place-items:center;background:var(--blush);color:var(--muted);font-size:.82rem}
 .recipe-upload{display:grid;gap:7px}
 .recipe-upload img{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:10px}
 .recipe-upload img[hidden],.recipe-upload button[hidden],.recipe-upload p:empty{display:none}
@@ -282,7 +285,7 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .prep-section-title{margin:9px 0 11px}
 .prep-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start;margin-bottom:12px}
 .prep-grid .batch-card{padding:0;border-radius:14px;box-shadow:none}
-.prep-grid .batch-card>.recipe-photo{width:100%;height:76px;aspect-ratio:auto;margin:0;border-radius:0}
+.prep-grid .batch-card>.recipe-photo{width:100%;height:auto;aspect-ratio:1.6;margin:0;border-radius:0}
 .prep-card-info{display:grid;align-content:start;gap:5px;padding:9px 10px}
 .prep-card-info h4,.prep-card-info p{margin:0}
 .prep-card-info h4{font-size:.92rem;line-height:1.3;overflow-wrap:anywhere}
@@ -401,3 +404,20 @@ body,body:has(.planner-day){background:var(--bg);color:var(--ink)}
 .cookbook-excluded{align-self:flex-start;border-radius:5px;padding:2px 6px;background:var(--blush);color:var(--wine2);font-size:.72rem;line-height:1.35}
 .planner-side-link{align-self:flex-start;border:0;border-radius:6px;padding:5px 7px;background:var(--blush);color:var(--wine2);font-size:.77rem;font-weight:650;text-align:left}
 .planner-side-link:hover{text-decoration:underline}
+
+.storage-reminders{margin:0 0 16px;padding:13px 18px 13px 37px;background:var(--blush)}
+.storage-reminders li+li{margin-top:5px}
+.storage-guide{display:grid;gap:14px}
+.storage-group{padding:clamp(10px,2.4vw,20px)}
+.storage-group h2{margin:0 0 6px;font:500 clamp(1.38rem,2.5vw,1.9rem)/1.15 Georgia,serif}
+.storage-group p{margin:0 0 8px}
+.storage-table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+.storage-table th,.storage-table td{padding:9px 8px;vertical-align:top;overflow-wrap:anywhere}
+.storage-table thead th{color:var(--wine2);background:var(--blush)}
+.storage-table tbody tr+tr{border-top:1px solid var(--line)}
+.storage-sources{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:.81rem}
+.storage-sources a{color:var(--wine2);text-underline-offset:.18em}
+@media(max-width:600px){
+ .storage-table{font-size:.77rem}
+ .storage-table th,.storage-table td{padding:7px 4px}
+}

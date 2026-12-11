@@ -148,7 +148,8 @@ function profileSettings(){
 function openMore(trigger){
  const dialog=el('dialog','overview-dialog app-more-dialog'),heading=el('h3','','Ещё'),list=el('div','more-list');
  const actions=[['Меню по датам','calendar',()=>switchTab('timeline',true)],['Праздники и посиделки','gift',()=>switchTab('events',true)],
-  ['Что приготовить сейчас','bowl',()=>switchTab('cook',true)],['Запасы дома','save',()=>openInventory('home')]];
+  ['Что приготовить сейчас','bowl',()=>switchTab('cook',true)],['Запасы дома','save',()=>openInventory('home')],
+  ['Сроки и условия хранения','prep',()=>{switchTab('storage',true);app.querySelector('h1')?.focus({preventScroll:true});}]];
  for(const [name,svg,action] of actions){
   const link=btn(name,'more-link',()=>{dialog.close();action();},svg);link.setAttribute('aria-label',name);list.append(link);
  }
