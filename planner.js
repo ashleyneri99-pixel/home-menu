@@ -376,7 +376,8 @@ function optionsWithSide(options,date,slot){
  if(slot.name!=='Обед'&&slot.name!=='Ужин'&&slot.type!=='supper')return options;
  return options.map(option=>{
   if(menuSides(option).length)return option;
-  const candidates=(mealSides[option.id]||[]).filter(key=>recipeAllowed(recipeData[linkedExtras[key]]));
+  const sides=recipeData[option.id]?.recommendedSides??mealSides[option.id]??[];
+  const candidates=sides.filter(key=>recipeAllowed(recipeData[linkedExtras[key]]));
   if(!candidates.length)return option;
   const day=Date.parse(date+'T00:00:00Z')/86400000;
   const rotation=((day+(slot.name==='Обед'?0:1))%candidates.length+candidates.length)%candidates.length;
