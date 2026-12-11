@@ -236,9 +236,7 @@ function eventHero(title,image,caption){
  hero.append(photo,copy);return hero;
 }
 function guessCourse(recipe){
- const categories=recipe?categoriesFor(recipe):[];
- for(const course of ['Салаты','Закуски','Гарниры','Десерты'])if(categories.includes(course))return course;
- return /напит|сок|чай|компот/.test(recipe?.title?.toLowerCase()||'')?'Напитки':'Горячее';
+ return (recipe&&categoriesFor(recipe).find(category=>eventCourses.includes(category)))||'Горячее';
 }
 function eventDraft(id,template,trigger){
  const current=prepState.schedule.events[id],initial=eventTemplates[template]||eventTemplates.custom;

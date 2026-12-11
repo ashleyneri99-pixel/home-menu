@@ -82,8 +82,8 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 <header class="top"><div class="wrap"><button class="brand" id="homeButton" type="button" aria-label="К столу, открыть меню"><span class="brand-icon" id="brandIcon" aria-hidden="true"></span><span>к <em>столу</em></span></button><span class="saved" id="saved"><span id="saveIcon"></span><span id="savedText">Сохранение в браузере</span></span></div></header>
 <nav class="nav" aria-label="Разделы"><div class="wrap" id="nav"></div></nav>
 <main class="wrap" id="main"></main>
-<script src="household.js?v=24"></script>
-<script src="experience.js?v=26"></script>
+<script src="household.js?v=28"></script>
+<script src="experience.js?v=28"></script>
 <script src="shopping.js?v=25"></script>
 <script src="planner.js?v=26"></script>
 <script src="storage-guide.js?v=26"></script>
@@ -796,10 +796,19 @@ renderRecipeResults=function(){
  }
  target.append(categories);
  const needle=recipeQuery.toLocaleLowerCase('ru').trim();
- const listed=Object.values(recipeData).filter(r=>(recipeGroup==='all'||recipeGroup==='favorites'&&prepState.schedule.favorites[r.id]||recipeGroup==='blocked'&&prepState.schedule.blockedRecipes[r.id]||recipeGroup==='mine'&&r.userRecipe||recipeGroup==='home'&&!r.source&&!r.userRecipe||recipeGroup==='books'&&r.source||r.kind===recipeGroup)&&
-  (!recipeCategory||categoriesFor(r).includes(recipeCategory))&&
-  [r.title,r.source,r.kind,...r.ingredients].filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(needle));
- if(!listed.length){target.append(el('p','notice',recipeGroup==='books'&&bookCatalogLoading?'Загружаю рецепты из книг…':recipeGroup==='books'&&bookCatalogFailed?'Не удалось загрузить рецепты. Обнови страницу.':'Рецепты не найдены.'));return;}
+ const listed=Object.values(recipeData).filter(r=>{
+  const tags=categoriesFor(r);
+  const inGroup=recipeGroup==='side'?tags.includes('Гарниры'):recipeGroup==='sauce'?tags.includes('Соусы'):
+   recipeGroup==='all'||recipeGroup==='favorites'&&prepState.schedule.favorites[r.id]||recipeGroup==='blocked'&&prepState.schedule.blockedRecipes[r.id]||recipeGroup==='mine'&&r.userRecipe||recipeGroup==='home'&&!r.source&&!r.userRecipe||recipeGroup==='books'&&r.source;
+  return inGroup&&(!recipeCategory||tags.includes(recipeCategory))&&
+   [r.title,r.source,r.kind,...r.ingredients].filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(needle);
+ });
+ const includesBooks=['all','books','side','sauce'].includes(recipeGroup);
+ if(includesBooks&&bookCatalogFailed)target.append(el('p','notice','Рецепты из книг не загрузились. Обнови страницу.'));
+ if(!listed.length){
+  if(!(includesBooks&&bookCatalogFailed))target.append(el('p','notice',includesBooks&&bookCatalogLoading?'Загружаю рецепты из книг…':'Рецепты не найдены.'));
+  return;
+ }
  const limit=30;recipePage=Math.min(recipePage,Math.ceil(listed.length/limit)-1);
  const gallery=el('div','recipe-gallery');target.append(gallery);
  for(const r of listed.slice(recipePage*limit,(recipePage+1)*limit)){
@@ -807,7 +816,7 @@ renderRecipeResults=function(){
   const preview=catalogImage(r.id),copy=el('span','cookbook-copy');
   b.append(preview);
   const info=el('span','muted',r.source||((r.kind==='side'||r.kind==='sauce')?accompanGroup[r.kind]:r.yieldText));
-  if(r.source)copy.append(el('span','book-card-category',r.category||r.kind));
+  copy.append(el('span','book-card-category',recipeCategory||categoriesFor(r)[0]));
   copy.append(el('span','cookbook-title',r.title),info);
   if(prepState.schedule.blockedRecipes[r.id])copy.append(el('span','cookbook-excluded','Исключён из меню'));
   copy.append(el('span','cookbook-open','Открыть рецепт →'));
@@ -1333,7 +1342,8 @@ let recipeGroup='all',recipePage=0;
 function safeBookList(value){
  if(!Array.isArray(value))return [];
  return value.filter(r=>r&&bookedRecipeId(r.id)&&typeof r.title==='string'&&typeof r.source==='string'&&Array.isArray(r.ingredients)&&typeof r.method==='string')
-  .slice(0,700).map(r=>({...r,link:/^https:\/\/club\.goslim\.pro\/recipes\/\d+\/$/.test(r.link||'')?r.link:'',kind:r.kind||'Из книг'}));
+  .slice(0,700).map(r=>({...r,link:/^https:\/\/club\.goslim\.pro\/recipes\/\d+\/$/.test(r.link||'')?r.link:'',kind:r.kind||'Из книг',
+   categories:Array.isArray(r.categories)?[...new Set(r.categories.filter(category=>dishTypes.includes(category)))]:[]}));
 }
 function installBookList(value){
  const books=safeBookList(value);
@@ -1342,7 +1352,7 @@ function installBookList(value){
 }
 async function loadPublicRecipes(){
  try{
-  const files=['book-recipes-1.json?v=27','book-recipes-2.json','book-recipes-3.json?v=27','book-recipes-4.json'];
+  const files=['book-recipes-1.json?v=28','book-recipes-2.json?v=28','book-recipes-3.json?v=28','book-recipes-4.json?v=28'];
   const books=await Promise.all(files.map(async file=>{
    const response=await fetch(new URL(file,location.href),{cache:'no-cache'});
    if(!response.ok)throw Error('Catalog '+response.status);
@@ -1352,10 +1362,9 @@ async function loadPublicRecipes(){
    calculateMenu();
    refreshHolidayShopping();
    rebuildScheduledShopping();
-   if(['recipes','overview','holiday','menu','shop','events'].includes(tab)&&!document.querySelector('dialog[open]'))render();
+   if(['overview','holiday','menu','shop','events'].includes(tab)&&!document.querySelector('dialog[open]'))render();
  }catch{
   bookCatalogFailed=true;
-  if(tab==='recipes')renderRecipeResults();
  }finally{bookCatalogLoading=false;if(tab==='recipes')renderRecipeResults();}
 }
 let bookCatalogLoading=true,bookCatalogFailed=false;

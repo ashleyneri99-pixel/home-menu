@@ -1,6 +1,6 @@
 'use strict';
 
-const dishTypes=['Завтрак','Супы','Обед','Ужин','Гарниры','Салаты','Закуски','Десерты','Напитки'];
+const dishTypes=['Завтрак','Супы','Обед','Ужин','Гарниры','Салаты','Закуски','Десерты','Напитки','Соусы'];
 const privateRecipe=id=>typeof id==='string'&&/^own-[0-9a-f-]{36}$/.test(id);
 let stockView='home',recipeCategory='';
 let finder={text:'',home:true,strict:true,ran:false};
@@ -301,19 +301,29 @@ function placeRecipe(r){
  area.append(el('summary','','Добавить в меню дня'),label('Дата',date),label('Приём пищи',meal),label('Порций',count),button,status);
  return area;
 }
+const homeRecipeCategories=new Map();
+for(const [categories,ids] of [
+ [['Завтрак'],['omelet','eggs','терияки','mince-pancakes']],
+ [['Завтрак','Десерты'],['curd','curd-pancakes']],
+ [['Завтрак','Закуски'],['ham-toast','chicken-toast','fish-toast','serve-egg']],
+ [['Супы','Обед'],['borsch','meatball-soup','dumpling-soup','cheese-soup','cabbage-soup','chicken-soup','okroshka']],
+ [['Салаты','Обед','Ужин'],['cabbage-salad','krab','vinegret','holiday-funchoza','mimosa']],
+ [['Закуски'],['veg-sticks','plate','serve-bread']],
+ [['Закуски','Гарниры','Обед','Ужин'],['potato-fritters']],
+ [['Обед','Ужин','Закуски'],['lavash']],
+ [['Десерты'],['event-apples']],
+ [['Напитки'],['drinks']],
+ [['Соусы'],['serve-cream']]
+])for(const id of ids)homeRecipeCategories.set(id,categories);
+
 function categoriesFor(r){
+ if(r.categories?.length)return r.categories;
  if(r.category)return [r.category];
- const tags=[],desc=[r.title,r.kind,r.yieldText].filter(Boolean).join(' ').toLowerCase();
- if(mealPools[0].includes(r.id)||/завтрак|каша|сырники|омлет|яичниц/.test(desc))tags.push('Завтрак');
- if(/суп|борщ|окрошк|солянк/.test(desc))tags.push('Супы','Обед');
- if(r.kind==='side'||/гарнир/.test(desc))tags.push('Гарниры');
- if(/салат|винегрет|мимоза/.test(desc))tags.push('Салаты');
- if(/закуск|тост|бутерброд|нарезк/.test(desc))tags.push('Закуски');
- if(/напит|сок|чай|компот/.test(desc))tags.push('Напитки');
- if(/десерт|печенье|торт|пирог/.test(desc))tags.push('Десерты');
- if(mealPools[1].includes(r.id)||/обед/.test(desc))tags.push('Обед');
- if(mealPools[2].includes(r.id)||/ужин/.test(desc))tags.push('Ужин');
- return tags.length?[...new Set(tags)]:['Обед','Ужин'];
+ const categories=homeRecipeCategories.get(r.id);
+ if(categories)return categories;
+ if(r.kind==='side')return ['Гарниры'];
+ if(r.kind==='sauce')return ['Соусы'];
+ return ['Обед','Ужин'];
 }
 
 function readIngredient(line){
