@@ -279,10 +279,22 @@ function plannerForm(title,fields,onSave,trigger){
 function generateSchedule(start,range,portions,replaceExisting=false){
  const schedule=prepState.schedule,allowed=Object.values(recipeData).filter(recipe=>recipeAllowed(recipe)&&(!schedule.family.children||recipe.id!=='curry'));
  const allowedIds=new Set(allowed.map(recipe=>recipe.id));
- const primary=mealPools.map(pool=>pool.filter(id=>allowedIds.has(id)));
- const lunches=lunchGroups.map(pool=>pool.filter(id=>allowedIds.has(id))).filter(pool=>pool.length);
- const snacks=allowed.filter(recipe=>(categoriesFor(recipe).includes('Закуски')||['curd','veg-sticks'].includes(recipe.id))&&plannedIngredients(recipe.id)).map(recipe=>recipe.id);
- const offsets=new Map();
+ const favorites=new Map(allowed.filter(recipe=>schedule.favorites[recipe.id]).map(recipe=>[recipe.id,categoriesFor(recipe)]));
+ const withFavorites=(pool,matches)=>[...new Set([
+  ...pool.filter(id=>allowedIds.has(id)),
+  ...[...favorites].filter(([,categories])=>matches(categories)).map(([id])=>id)
+ ])];
+ const primary=[withFavorites(mealPools[0],tags=>tags.includes('Завтрак')),[],withFavorites(mealPools[2],tags=>tags.includes('Ужин'))];
+ const lunchMatches=[
+  tags=>tags.includes('Супы'),
+  tags=>tags.includes('Обед')&&!tags.includes('Салаты')&&!tags.includes('Супы'),
+  tags=>tags.includes('Салаты')
+ ];
+ const lunches=lunchGroups.map((pool,index)=>withFavorites(pool,lunchMatches[index])).filter(pool=>pool.length);
+ const snackBase=allowed.filter(recipe=>(categoriesFor(recipe).includes('Закуски')||['curd','veg-sticks'].includes(recipe.id))&&plannedIngredients(recipe.id)).map(recipe=>recipe.id);
+ const snacks=withFavorites(snackBase,tags=>tags.some(tag=>['Закуски','Десерты','Напитки'].includes(tag)));
+ const offsets=new Map(),assignments=new Map(),previousMeal=new Map();
+ const score=id=>((assignments.get(id)||0)+1)/(favorites.has(id)?3:1);
  let generated=0,unfilled=0;
  for(let i=0;i<rangeDays(start,range);i++){
   const date=shiftDate(start,i),day=schedule.days[date],meals=dayMeals(date);
@@ -290,7 +302,10 @@ function generateSchedule(start,range,portions,replaceExisting=false){
   const keep=meal=>schedule.cooked[date+'-'+meal.index]||!replaceExisting&&(Object.hasOwn(day||{},meal.index)||meal.title);
   const used=new Set(meals.filter(keep).flatMap(meal=>meal.options.map(option=>option.id)));
   for(const meal of meals){
-   if(keep(meal))continue;
+   if(keep(meal)){
+    previousMeal.set(meal.index,meal.options[0]?.id);
+    continue;
+   }
    const isLunch=meal.index===1&&lunches.length>0;
    const pool=isLunch?lunches[lunchIndex]:primary[meal.index]??(meal.type==='breakfast'?primary[0]:meal.type==='snack'?snacks:primary[2]);
    if(!pool.length){unfilled++;continue;}
@@ -298,8 +313,15 @@ function generateSchedule(start,range,portions,replaceExisting=false){
    if(!offsets.has(orderKey))offsets.set(orderKey,Math.floor(Math.random()*pool.length));
    const rotation=isLunch?Math.floor(i/lunches.length):i;
    const offset=(offsets.get(orderKey)+rotation)%pool.length;
-   const id=pool.slice(offset).concat(pool.slice(0,offset)).find(candidate=>!used.has(candidate))??pool[offset];
+   const available=pool.slice(offset).concat(pool.slice(0,offset)).filter(candidate=>!used.has(candidate));
+   let id=available[0]??pool[offset];
+   if(available.some(candidate=>favorites.has(candidate))){
+    const varied=available.filter(candidate=>candidate!==previousMeal.get(meal.index));
+    id=(varied.length?varied:available).reduce((best,candidate)=>score(candidate)<score(best)?candidate:best);
+   }
    (schedule.days[date]??={})[meal.index]={id,portions:meal.portions??portions};
+   assignments.set(id,(assignments.get(id)||0)+1);
+   previousMeal.set(meal.index,id);
    used.add(id);generated++;
   }
  }
@@ -308,7 +330,9 @@ function generateSchedule(start,range,portions,replaceExisting=false){
 function generateDialog(trigger){
  const start=plannerInput('date',plannerDate),range=el('select'),servings=plannerInput('number',prepState.schedule.family.people,1,60),overwrite=el('input');
  overwrite.type='checkbox';periods.forEach(([value,text])=>option(range,value,text));
- plannerForm('Составить меню',[label('С какого дня',start),label('Период',range),label('Порций на общий приём пищи',servings),label('Пересоставить уже заполненные дни',overwrite)],()=>{
+ const fields=[label('С какого дня',start),label('Период',range),label('Порций на общий приём пищи',servings),label('Пересоставить уже заполненные дни',overwrite)];
+ if(Object.keys(prepState.schedule.favorites).length)fields.push(el('p','muted','Избранные рецепты этого профиля появляются чаще, если подходят к приёму пищи и настройкам.'));
+ plannerForm('Составить меню',fields,()=>{
   if(!validDate(start.value))return 'Укажи дату.';
   const error=generateSchedule(start.value,range.value,Number(servings.value),overwrite.checked);if(error)return error;plannerDate=start.value;pickedDay=true;
  },trigger);

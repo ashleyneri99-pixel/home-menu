@@ -85,7 +85,7 @@ input:not([type=checkbox]),select{min-width:0;border:1px solid #d9c6cd;border-ra
 <script src="household.js?v=28"></script>
 <script src="experience.js?v=28"></script>
 <script src="shopping.js?v=25"></script>
-<script src="planner.js?v=26"></script>
+<script src="planner.js?v=29"></script>
 <script src="storage-guide.js?v=26"></script>
 <script src="book-photos.js?v=26"></script>
 <footer class="wrap foot">К столу</footer>
@@ -1533,6 +1533,7 @@ async function syncCloud(create=true,restoreDevice=false){
     if(!create){cloudStatus('Облачной копии пока нет');return;}
     try{await cloudRequest('/rest/v1/menu_sync',{method:'POST',body:{owner_id:uid,payload:local}});}
     catch(error){if(error.status===409)continue;throw error;}
+    if(epoch!==sessionEpoch)return;
     cloudBase={uid,payload:local};writeCloud(profileSyncKey(),cloudBase);
     if(!sameCloud(cloudSnapshot(),local))scheduleCloud(50);
     cloudStatus('Синхронизировано');return;
