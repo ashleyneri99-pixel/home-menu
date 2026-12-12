@@ -372,12 +372,12 @@ const sideExtras=new Set(['mash','potatoes','buckwheat','rice','macaroni','cabba
 function menuSides(option){
  return (option?.extras||[]).filter(key=>sideExtras.has(key)).map(key=>linkedExtras[key]);
 }
-function optionsWithSide(options,date,slot){
+function optionsWithSide(options,date,slot,schedule=prepState.schedule){
  if(slot.name!=='Обед'&&slot.name!=='Ужин'&&slot.type!=='supper')return options;
  return options.map(option=>{
   if(menuSides(option).length)return option;
   const sides=recipeData[option.id]?.recommendedSides??mealSides[option.id]??[];
-  const candidates=sides.filter(key=>recipeAllowed(recipeData[linkedExtras[key]]));
+  const candidates=sides.filter(key=>recipeAllowed(recipeData[linkedExtras[key]],schedule));
   if(!candidates.length)return option;
   const day=Date.parse(date+'T00:00:00Z')/86400000;
   const rotation=((day+(slot.name==='Обед'?0:1))%candidates.length+candidates.length)%candidates.length;
@@ -414,16 +414,16 @@ function plannerMealCard(mealData,edit){
  else if(servings)tools.append(el('span','muted',servings+' порц.'));
  tools.append(edit);copy.append(tools);card.append(copy);return card;
 }
-function dayMeals(date){
- const custom=prepState.schedule.days[date],legacy=useStarterMenu()?legacySlot(date):null;
- return mealSlots(date).map(slot=>{
-  const {index}=slot,key=legacy&&typeof index==='number'&&slotId(...legacy,index),entry=key?menuAt(key):null;
-  const personal=Object.hasOwn(custom||{},index),meal=custom?.[index],recipe=meal&&recipeData[meal.id];
+function dayMeals(date,planner=prepState,menu=editedMenu){
+ const {schedule}=planner,custom=schedule.days[date],legacy=planner.starter?legacySlot(date):null;
+ return mealSlots(date,schedule.preferences).map(slot=>{
+  const {index}=slot,key=legacy&&typeof index==='number'&&slotId(...legacy,index),entry=key?menuAt(key,menu):null;
+  const personal=Object.hasOwn(custom||{},index),meal=custom?.[index],recipe=meal&&(privateRecipe(meal.id)?schedule.recipes[meal.id]:recipeData[meal.id]);
   const festive=!personal&&entry&&fromHoliday.test(entry.title);
   const title=personal?(recipe?.title||(meal?'Рецепт загружается…':'')):entry?.title||'';
-  const options=personal?(recipe?[optionFor(recipe.id)]:[]):entry&&!festive?menuOptions(entry.title,entry.recipeId):[];
-  return {...slot,key,personal,festive,title,servings:personal?meal?.portions:entry?(Object.hasOwn(editedMenu,key)?entry.portions:slot.portions??entry.portions):undefined,
-   options:optionsWithSide(options,date,slot)};
+  const options=personal?(recipe?[optionFor(meal.id)]:[]):entry&&!festive?menuOptions(entry.title,entry.recipeId):[];
+  return {...slot,key,personal,festive,title,servings:personal?meal?.portions:entry?(Object.hasOwn(menu,key)?entry.portions:slot.portions??entry.portions):undefined,
+   options:optionsWithSide(options,date,slot,schedule)};
  });
 }
 function selectDay(date,focusCalendar=false){

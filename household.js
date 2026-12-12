@@ -475,7 +475,7 @@ function cookMatches(input,includeHome,strict){
   const entry=readIngredient(line),key=foodKey(entry.name);
   if(key)products.set(key,entry);
  }
- return Object.values(recipeData).filter(recipeAllowed).map(r=>matchRecipe(r,products,strict)).filter(Boolean)
+ return Object.values(recipeData).filter(recipe=>recipeAllowed(recipe)).map(r=>matchRecipe(r,products,strict)).filter(Boolean)
   .sort((a,b)=>a.missing.length-b.missing.length||b.hits-a.hits||a.recipe.title.localeCompare(b.recipe.title,'ru')).slice(0,24);
 }
 function renderCookNow(){

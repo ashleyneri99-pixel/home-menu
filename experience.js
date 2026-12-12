@@ -44,8 +44,8 @@ function sanitizedPreferences(input){
  return {theme:input?.theme==='dark'?'dark':'light',allergies:[...new Set(list.map(x=>safeText(x,65)).filter(Boolean))].slice(0,30),times,extraMeals,breakfast,
   lunchLocation:input?.lunchLocation==='away'?'away':'home'};
 }
-function mealSlots(date=plannerDate||isoToday()){
- const {times,extraMeals,lunchLocation,breakfast}=prepState.schedule.preferences;
+function mealSlots(date=plannerDate||isoToday(),preferences=prepState.schedule.preferences){
+ const {times,extraMeals,lunchLocation,breakfast}=preferences;
  const primary=mealNames.map((name,index)=>({index,name,time:times[index],icon:['sun','bowl','moon'][index],location:index===1?(lunchLocation==='away'?'С собой':'Дома'):''}));
  if(breakfast.split){
   const weekend=[0,6].includes(new Date(date+'T12:00:00Z').getUTCDay());
@@ -58,9 +58,9 @@ function mealSlots(date=plannerDate||isoToday()){
  return [...primary,...extraMeals.map(meal=>({index:meal.id,name:meal.title,time:meal.time,icon:meal.type==='supper'?'moon':'bowl',type:meal.type}))]
   .sort((a,b)=>a.time.localeCompare(b.time));
 }
-function recipeAllowed(recipe){
- if(!recipe||prepState.schedule.blockedRecipes[recipe.id])return false;
- const excluded=prepState.schedule.preferences.allergies;
+function recipeAllowed(recipe,schedule=prepState.schedule){
+ if(!recipe||schedule.blockedRecipes[recipe.id])return false;
+ const excluded=schedule.preferences.allergies;
  if(!excluded.length)return true;
  if(!recipe.ingredients?.length)return false;
  const text=normalizedName([recipe.title,...recipe.ingredients].join(' '));
