@@ -165,8 +165,91 @@ function recordRangePurchase(entry,amount=entry.missing,total=null){
  if(Object.keys(prepState.schedule.inventoryItems).length>=600){alert('Нет места для новой записи в запасах. Покупка не сохранена.');return null;}
  const id='planned-receipt-'+Date.now().toString(36)+'-'+crypto.randomUUID().slice(0,8),unit=entry.unit;
  registerStockItem({id,name:entry.item.name,plan:'0 '+unit,cat:'Продукты по плану'},true);
- state.rows[id]=receiptRow(amount,unit,total);
+ state.rows[id]={...receiptRow(amount,unit,total),purchaseDate:shoppingSelection?.purchase||isoToday()};
  return id;
+}
+function receiptDay(id){
+ const stored=state.rows[id]?.purchaseDate;
+ if(stored&&validDate(stored))return stored;
+ const d=new Date(parseInt(id.split('-')[2],36));
+ return Number.isFinite(+d)?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(d):'';
+}
+function receiptMoney(cents){return (cents/100).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽'}
+function receiptDateLabel(d){return d.split('-').reverse().join('.')}
+function priceBasket(items,receipts){
+ const result=[];
+ for(const entry of items){
+  if(!entry.missing)continue;
+  const unit=entry.unit,per=saleUnit(unit),scale=unit===per?1:1000;
+  const qty=isSpread(entry.item.name)&&unit==='г'?Math.ceil(entry.missing/180)*180:entry.missing;
+  let cents=null,source='Нет цены';
+  for(const rec of receipts){
+   if(rec.cents===null||rec.key!==entry.key)continue;
+   const n=productConvert(rec.name,rec.qty,rec.unit,unit);
+   if(!(n>0))continue;
+   cents=Math.round(rec.cents*qty/n);
+   source=receiptMoney(Math.round(rec.cents*scale/n))+'/'+per+' · '+receiptDateLabel(rec.date);
+   break;
+  }
+  if(cents===null&&String(entry.row.planPrice??'').trim()&&number(entry.row.planPrice)!=null&&number(entry.row.planPrice)>=0){cents=Math.round(number(entry.row.planPrice)*100);source='Ручной план'}
+  entry.budget={cents,source,qty};result.push(entry);
+ }
+ return result;
+}
+let receiptPeriod;
+function shoppingBudget(current,items){
+ const receipts=[];
+ for(const [id,i] of Object.entries(prepState.schedule.inventoryItems)){
+  const r=state.rows[id];if(!id.startsWith('planned-receipt-')||!r?.bought||!(+r.qty>0))continue;
+  const date=receiptDay(id),paid=String(r.price??'').trim()?number(r.price):null;
+  receipts.push({id,date,name:i.name,key:purchaseIngredientKey(i.name),unit:i.unit,qty:+r.qty,cents:paid==null||paid<0?null:Math.round(paid*100)});
+ }
+ receipts.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ const box=el('section','sheet basket-budget'),actual=el('div'),forecast=el('div');
+ box.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:18px;margin:12px 0';
+ const metric=(title,text,sub)=>{const div=el('div'),sum=el('strong','',text);sum.style.cssText='display:block;font-size:1.55rem;line-height:1.4;margin:3px 0';div.append(el('b','',title),sum,el('small','muted',sub));return div};
+ const period=(a,b)=>receiptDateLabel(a)+(a===b?'':' — '+receiptDateLabel(b));
+ const lines=()=>{const panel=el('div');panel.style.cssText='max-height:250px;overflow:auto;line-height:1.6;font-size:.88rem;margin-top:8px';return panel};
+ const key=[current.type,current.from,current.to,current.purchase].join('|');
+ if(receiptPeriod?.key!==key)receiptPeriod={key,from:current.from,to:current.to};
+ const totals=el('div'),details=el('details'),controls=el('div','planner-actions'),a=plannerInput('date',receiptPeriod.from),b=plannerInput('date',receiptPeriod.to),body=lines();
+ controls.style.marginTop='8px';details.style.marginTop='8px';
+ function update(){
+  if(!validDate(a.value)||!validDate(b.value)||a.value>b.value){body.textContent='Проверь даты расходов';return}
+  receiptPeriod={key,from:a.value,to:b.value};
+  const list=receipts.filter(x=>inRange(x.date,a.value,b.value)),priced=list.filter(x=>x.cents!==null);
+  const sum=priced.reduce((n,x)=>n+x.cents,0);
+  totals.replaceChildren(metric('Потрачено',list.length&&!priced.length?'Нет сумм':receiptMoney(sum),period(a.value,b.value)+(list.length>priced.length?' · Без суммы — '+(list.length-priced.length):'')));
+  body.replaceChildren();if(!list.length)body.textContent='За эти даты нет покупок.';
+  for(const x of list)body.append(el('div','',receiptDateLabel(x.date)+' · '+x.name+' · '+(x.cents===null?'Без суммы':receiptMoney(x.cents))));
+ }
+ a.onchange=b.onchange=update;
+ controls.append(label('Расходы с',a),label('Расходы по',b),btn('День закупки','chip',()=>{a.value=b.value=current.purchase;update()}),btn('Даты меню','chip',()=>{a.value=current.from;b.value=current.to;update()}));
+ details.append(el('summary','','Выбрать даты и посмотреть чеки'),controls,body);actual.append(totals,details);update();
+ function estimate(entries,from,to,title){
+  const list=priceBasket(entries,receipts),known=list.filter(x=>x.budget.cents!==null),sum=known.reduce((n,x)=>n+x.budget.cents,0);
+  const part=metric(title,!entries.length?'Нет списка':!list.length?'Всё есть':!known.length?'Пока нет цен':'≈ '+receiptMoney(sum),period(from,to)+(list.length?' · Учтено '+known.length+' из '+list.length:''));
+  if(list.length){
+   const d=el('details'),rows=lines();d.style.marginTop='8px';
+   d.append(el('summary','',known.length<list.length?'Без цены — '+(list.length-known.length)+' · Расчёт':'Расчёт по продуктам'),rows);
+   rows.append(el('small','muted','Из количества по меню вычтены запасы. Цена берётся из последнего чека с суммой. Если её нет, используется ручной план.'));
+   for(const e of list){const x=e.budget;rows.append(el('div','',purchaseTitle(e)+' · '+shoppingLabel(x.qty,e.unit)+' · '+(x.cents===null?x.source:receiptMoney(x.cents)+' ('+x.source+')')))}
+   part.append(d);
+  }
+  return part;
+ }
+ const next=el('details'),nextBody=el('div');next.style.marginTop='8px';next.append(el('summary','','Следующая корзина'),nextBody);
+ next.ontoggle=()=>{if(!next.open||nextBody.childElementCount)return;
+  const from=shiftDate(current.to,1),to=shiftDate(from,Math.round((Date.parse(current.to)-Date.parse(current.from))/86400000));
+  const following=rangeDemand(from,to,current.type);
+  for(const item of following){const now=items.find(x=>x.key===item.key&&x.unit===item.unit);if(!now)continue;
+   const rest=Math.max(0,item.ownedAmount-now.required),short=Math.max(0,item.required-rest);
+   item.missing=discrete.has(item.unit)?Math.ceil(short-1e-8):Math.ceil(short*100-1e-6)/100;
+  }
+  nextBody.append(estimate(following,from,to,'Прогноз на следующий период'),el('small','muted','По меню на следующие даты. Запасы, нужные для текущего меню, повторно не учитываются.'));
+ };
+ forecast.append(estimate(items,current.from,current.to,'Осталось купить'),next);
+ box.append(actual,forecast);app.append(box);
 }
 function purchaseLog(){
  const list=Object.entries(prepState.schedule.inventoryItems).filter(([id])=>id.startsWith('planned-receipt-')&&state.rows[id]?.bought).sort(([a],[b])=>b.localeCompare(a));
@@ -179,7 +262,7 @@ function purchaseLog(){
   const r=state.rows[id],line=el('div','planner-actions'),info=el('div');
   line.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0';info.style.flex='1 1 190px';
   const date=new Date(parseInt(id.split('-')[2],36));
-  info.append(el('small','muted',(index===0?'Последняя покупка · ':'')+date.toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})),el('div','',(isSpread(i.name)?'Плавленый сыр':i.name)+' · '+receiptText(r,i.unit)));
+  info.append(el('small','muted',(index===0?'Последняя покупка · ':'')+receiptDateLabel(receiptDay(id))),el('div','',(isSpread(i.name)?'Плавленый сыр':i.name)+' · '+receiptText(r,i.unit)));
   line.append(info);
   if(voidReceipt(r,i.unit))line.append(btn('Отменить покупку','action soft purchase-undo',()=>{
    if(state.rows[id]!==r||!undoReceipt(id,i.unit)){render();app.prepend(el('p','notice','Запасы изменились. Проверь покупку ещё раз.'));}
@@ -215,15 +298,19 @@ function rangeProduct(entry){
  }
  const form=el('form'),fields=el('div');fields.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0';
  function field(title,value='',min=0){const input=el('input');input.type='number';input.inputMode='decimal';input.step='any';input.min=min;input.value=value;input.style.cssText='width:100%;min-width:0;display:block;margin-top:4px';fields.append(label(title,input));return input}
- const q=field('Взяла, '+unit,entry.missing||'',discrete.has(unit)?1:0.0001),plan=field('План, ₽',entry.row.planPrice||''),total=field('Сумма, ₽'),rate=field('Цена, ₽/'+per);
+ const q=field('Взяла, '+unit,entry.missing||'',discrete.has(unit)?1:0.0001),plan=field('План, ₽',entry.budget?.cents!=null?(entry.budget.cents/100).toFixed(2):''),total=field('Сумма, ₽'),rate=field('Цена, ₽/'+per);
  q.required=true;if(discrete.has(unit)){q.step='1';q.inputMode='numeric'}q.max=100000000;
  total.step='0.01';rate.step='0.01';
  let byRate=false;
  function calc(){const n=+q.value/(per===unit?1:1000),source=byRate?rate:total,target=byRate?total:rate;target.value=n>0&&source.value!==''?(byRate?+rate.value*n:+total.value/n).toFixed(2):''}
  q.oninput=calc;total.oninput=()=>{byRate=false;calc()};rate.oninput=()=>{byRate=true;calc()};
- plan.onchange=()=>{if(plan.checkValidity()){registerStockItem(entry.supplyItem,true);(state.rows[entry.supplyItem.id]??={}).planPrice=plan.value;persist()}};
+ if(entry.budget?.cents!=null&&entry.budget.source!=='Ручной план'){
+  plan.readOnly=true;prices.append(el('small','muted','По последнему чеку · '+entry.budget.source));
+ }
+ plan.onchange=()=>{if(plan.checkValidity()){registerStockItem(entry.supplyItem,true);(state.rows[entry.supplyItem.id]??={}).planPrice=plan.value;persist();const summary=app.querySelector('.basket-budget');if(summary){const anchor=summary.nextSibling;summary.remove();shoppingBudget(shoppingSelection,rangeDemand(shoppingSelection.from,shoppingSelection.to,shoppingSelection.type));app.insertBefore(app.lastChild,anchor)}}};
  const save=el('button','action','Записать покупку');save.type='submit';if(spread)form.append(btn('Взяла целые ванночки по 180 г','chip',()=>{q.value=Math.max(1,Math.ceil(entry.missing/180))*180;calc()}));form.append(fields,save);prices.append(form);
  form.onsubmit=e=>{e.preventDefault();if(discrete.has(unit)&&!Number.isInteger(+q.value))return;recordRangePurchase(entry,+q.value,total.value===''?null:+total.value);saveSchedule()};
+ if(entry.budget?.cents!=null)info.append(el('small','muted','План ≈ '+receiptMoney(entry.budget.cents)));
  if(history.length)info.append(el('small','muted','Взяла '+receiptText(state.rows[history[0]],prepState.schedule.inventoryItems[history[0]].unit)));
  card.append(info,quantity,controls,prices);return card;
 }
@@ -285,8 +372,8 @@ function renderRangeShopping(){
  form.append(actions,dates,status);
  if(current.type==='weekly')form.append(el('small','muted','По умолчанию с субботы. Хлеб и молоко в докупку не входят.'));
  app.append(sectionHead('Покупки','Список учитывает меню, праздники, заготовки и запасы дома.'),form);
- purchaseLog();
  const entries=rangeDemand(current.from,current.to,current.type);
+ shoppingBudget(current,entries);purchaseLog();
  // Share the gross demand. New receipts are applied separately by both clients.
  const shared={from:current.from,to:current.to,type:current.type,stamp:shoppingStamp(prepState.schedule),items:entries.map(e=>{
   const receipts=recentPurchases(e).reduce((n,id)=>n+productConvert(e.item.name,homeQuantity(itemIndex.get(id),state.rows[id]),prepState.schedule.inventoryItems[id].unit,e.unit),0);
