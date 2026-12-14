@@ -166,9 +166,30 @@ function recordRangePurchase(entry,amount=entry.missing,total=null){
  const id='planned-receipt-'+Date.now().toString(36)+'-'+crypto.randomUUID().slice(0,8),unit=entry.unit;
  registerStockItem({id,name:entry.item.name,plan:'0 '+unit,cat:'Продукты по плану'},true);
  state.rows[id]=receiptRow(amount,unit,total);
- return ()=>undoReceipt(id,unit);
+ return id;
 }
-let undoRangePurchase;
+function purchaseLog(){
+ const list=Object.entries(prepState.schedule.inventoryItems).filter(([id])=>id.startsWith('planned-receipt-')&&state.rows[id]?.bought).sort(([a],[b])=>b.localeCompare(a));
+ if(!list.length)return;
+ const box=el('section','sheet'),past=el('details');
+ box.style.marginTop='12px';
+ past.append(el('summary','','Все покупки и отмена · '+list.length));
+ const body=el('div');body.style.cssText='max-height:45vh;overflow:auto';past.append(body);
+ for(const [index,[id,i]] of list.entries()){
+  const r=state.rows[id],line=el('div','planner-actions'),info=el('div');
+  line.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0';info.style.flex='1 1 190px';
+  const date=new Date(parseInt(id.split('-')[2],36));
+  info.append(el('small','muted',(index===0?'Последняя покупка · ':'')+date.toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})),el('div','',(isSpread(i.name)?'Плавленый сыр':i.name)+' · '+receiptText(r,i.unit)));
+  line.append(info);
+  if(voidReceipt(r,i.unit))line.append(btn('Отменить покупку','action soft purchase-undo',()=>{
+   if(state.rows[id]!==r||!undoReceipt(id,i.unit)){render();app.prepend(el('p','notice','Запасы изменились. Проверь покупку ещё раз.'));}
+  }));else line.append(el('small','muted','Остаток уже изменился'));
+  if(!index)box.append(line);else body.append(line);
+ }
+ if(list.length>1){past.firstChild.textContent='Предыдущие покупки · '+(list.length-1);box.append(past)}
+ app.append(box);
+}
+
 function rangeProduct(entry){
  const card=el('article','purchase-line'),info=el('div','purchase-line-name');
  const name=purchaseTitle(entry);
@@ -177,7 +198,7 @@ function rangeProduct(entry){
  if(spread&&entry.missing)info.append(el('small','muted','Ванночки по 180 г × '+Math.ceil(entry.missing/180)));
  const check=el('input');check.type='checkbox';check.checked=entry.missing<1e-6;check.disabled=check.checked;
  check.addEventListener('change',()=>{
-  undoRangePurchase=recordRangePurchase(entry);saveSchedule();app.querySelector('.purchase-undo')?.focus({preventScroll:true});
+  recordRangePurchase(entry);saveSchedule();app.querySelector('.purchase-undo')?.focus({preventScroll:true});
  });
  const controls=el('div','purchase-line-controls');
  check.setAttribute('aria-label','Куплено / есть: '+name);
@@ -186,23 +207,23 @@ function rangeProduct(entry){
  else quantity.append(el('span','','Купить'),el('strong','',shoppingLabel(entry.missing,entry.unit)));
  controls.append(label('Куплено / есть',check));
  const prices=el('details','purchase-prices'),unit=entry.unit,per=saleUnit(unit),history=recentPurchases(entry);
- prices.append(el('summary','','Количество и цены'),el('p','','По плану '+shoppingLabel(entry.required,unit)+' · Дома '+shoppingLabel(entry.ownedAmount,unit)));
+ prices.append(el('summary','','Количество и цены'),el('p','','По плану '+shoppingLabel(discrete.has(unit)?Math.ceil(entry.required-1e-8):entry.required,unit)+' · Дома '+shoppingLabel(entry.ownedAmount,unit)));
  for(const id of history){
   const r=state.rows[id],unit=prepState.schedule.inventoryItems[id].unit,line=el('p','','Куплено '+receiptText(r,unit)+' ');
-  if(voidReceipt(r,unit))line.append(btn('Отменить покупку','chip',()=>{undoRangePurchase=null;undoReceipt(id,unit)}));
+  if(voidReceipt(r,unit))line.append(btn('Отменить покупку','chip',()=>{undoReceipt(id,unit)}));
   prices.append(line);
  }
  const form=el('form'),fields=el('div');fields.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0';
  function field(title,value='',min=0){const input=el('input');input.type='number';input.inputMode='decimal';input.step='any';input.min=min;input.value=value;input.style.cssText='width:100%;min-width:0;display:block;margin-top:4px';fields.append(label(title,input));return input}
- const q=field('Взяла, '+unit,entry.missing||'',0.0001),plan=field('План, ₽',entry.row.planPrice||''),total=field('Сумма, ₽'),rate=field('Цена, ₽/'+per);
- q.required=true;if(discrete.has(unit))q.step='1';q.max=100000000;
+ const q=field('Взяла, '+unit,entry.missing||'',discrete.has(unit)?1:0.0001),plan=field('План, ₽',entry.row.planPrice||''),total=field('Сумма, ₽'),rate=field('Цена, ₽/'+per);
+ q.required=true;if(discrete.has(unit)){q.step='1';q.inputMode='numeric'}q.max=100000000;
  total.step='0.01';rate.step='0.01';
  let byRate=false;
  function calc(){const n=+q.value/(per===unit?1:1000),source=byRate?rate:total,target=byRate?total:rate;target.value=n>0&&source.value!==''?(byRate?+rate.value*n:+total.value/n).toFixed(2):''}
  q.oninput=calc;total.oninput=()=>{byRate=false;calc()};rate.oninput=()=>{byRate=true;calc()};
  plan.onchange=()=>{if(plan.checkValidity()){registerStockItem(entry.supplyItem,true);(state.rows[entry.supplyItem.id]??={}).planPrice=plan.value;persist()}};
  const save=el('button','action','Записать покупку');save.type='submit';if(spread)form.append(btn('Взяла целые ванночки по 180 г','chip',()=>{q.value=Math.max(1,Math.ceil(entry.missing/180))*180;calc()}));form.append(fields,save);prices.append(form);
- form.onsubmit=e=>{e.preventDefault();undoRangePurchase=recordRangePurchase(entry,+q.value,total.value===''?null:+total.value);saveSchedule()};
+ form.onsubmit=e=>{e.preventDefault();if(discrete.has(unit)&&!Number.isInteger(+q.value))return;recordRangePurchase(entry,+q.value,total.value===''?null:+total.value);saveSchedule()};
  if(history.length)info.append(el('small','muted','Взяла '+receiptText(state.rows[history[0]],prepState.schedule.inventoryItems[history[0]].unit)));
  card.append(info,quantity,controls,prices);return card;
 }
@@ -264,10 +285,7 @@ function renderRangeShopping(){
  form.append(actions,dates,status);
  if(current.type==='weekly')form.append(el('small','muted','По умолчанию с субботы. Хлеб и молоко в докупку не входят.'));
  app.append(sectionHead('Покупки','Список учитывает меню, праздники, заготовки и запасы дома.'),form);
- if(undoRangePurchase)app.append(btn('Отменить последнюю отметку','action soft purchase-undo',()=>{
-  const undo=undoRangePurchase;undoRangePurchase=null;
-  if(!undo()){render();app.prepend(el('p','notice','Запас уже изменился. Уточни остаток в разделе «Запасы дома».'));}
- }));
+ purchaseLog();
  const entries=rangeDemand(current.from,current.to,current.type);
  // Share the gross demand. New receipts are applied separately by both clients.
  const shared={from:current.from,to:current.to,type:current.type,stamp:shoppingStamp(prepState.schedule),items:entries.map(e=>{
