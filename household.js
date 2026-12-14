@@ -408,6 +408,9 @@ function mealProducts(meal){
  }
  return [...amounts.values()];
 }
+function convertPantry(name,n,from,to){
+ return typeof productConvert==='function'?productConvert(name,n,from,to):unitConversion(n,from,to);
+}
 function consumeForMeal(amounts){
  const changes=[];
  for(const {item,amount} of amounts){
@@ -419,14 +422,14 @@ function consumeForMeal(amounts){
    const row=state.rows[candidate.id];
    if(!row)continue;
    const unit=originalPlan(candidate,row).unit,available=homeQuantity(candidate,row);
-   const wanted=unitConversion(remaining,sourceUnit,unit);
+   const wanted=convertPantry(item.name,remaining,sourceUnit,unit);
    if(wanted===null||!unit)continue;
    const home=Math.min(available,wanted),bought=Math.min(availableBought(candidate,row),Math.max(0,wanted-home));
    if(!home&&!bought)continue;
    if(home)storeHome(row,available-home,unit);
    if(bought)row.allocatedBoughtQty=String((number(row.allocatedBoughtQty)||0)+bought);
    registerStockItem(candidate,true);changes.push({id:candidate.id,unit,home,bought});
-   remaining-=unitConversion(home+bought,unit,sourceUnit);
+   remaining-=convertPantry(item.name,home+bought,unit,sourceUnit);
    if(remaining<=1e-8)break;
   }
  }
@@ -478,6 +481,8 @@ const productAliases=[
  [/^кабач|цукини/,'кабачки'],[/^яблок/,'яблоки'],[/^огур/,'огурцы'],[/^сметан/,'сметана'],[/^редис/,'редис'],[/^колбаса|^вареная колбаса/,'варёная колбаса'],[/^(пшеничная )?мука( пшеничная)?$/,'мука']
 ];
 function foodKey(raw){
+ if(typeof isSpread==='function'&&isSpread(raw))return 'плавленый сыр';
+ if(/^(?:рис сухой|сухой рис|рисовая крупа)$/i.test(String(raw).trim()))return 'рис';
  const s=normalizedName(raw).replace(/^(?:сухие|сухая|свежая|свежий|свежие|вареные|вареный|вареная|отварной|отварная)\s+/,'').replace(/\s*\(.*$/,'').replace(/\s+по вкусу$/,'').trim();
  return productAliases.find(([regex])=>regex.test(s))?.[1]||s;
 }
@@ -489,7 +494,7 @@ function matchRecipe(recipe,products,strict){
  const matches=alternatives=>alternatives.some(i=>{
   const supply=products.get(i.key);if(!supply)return false;
   if(supply.amount===null||i.amount===null||!i.unit||!supply.unit)return true;
-  const available=unitConversion(supply.amount,supply.unit,i.unit);
+  const available=convertPantry(i.name,supply.amount,supply.unit,i.unit);
   return available===null||available>=i.amount-1e-8;
  });
  const missing=listed.filter(group=>!matches(group));
@@ -501,7 +506,7 @@ function cookMatches(input,includeHome,strict){
  if(includeHome)for(const item of inventoryItems('home')){
   const row=state.rows[item.id],amount=homeQuantity(item,row),key=foodKey(item.name),unit=originalPlan(item,row).unit,previous=products.get(key);
   if(previous&&previous.amount!==null&&amount>0){
-   const sum=unitConversion(amount,unit,previous.unit);
+   const sum=convertPantry(item.name,amount,unit,previous.unit);
    if(sum!==null){previous.amount+=sum;continue;}
   }
   products.set(key,{amount:amount||null,unit});
