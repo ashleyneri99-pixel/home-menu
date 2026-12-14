@@ -75,7 +75,7 @@ function rangeDemand(from,to,type){
  const demand=new Map();
  function add(item,amount){
   if(!item||!Number.isFinite(amount)||amount===0)return;
-  const key=shoppingKey(item.name),unit=isSpread(item.name)&&quantity(item).unit==='упак'?'г':shoppingMeasure(quantity(item).unit);
+  const key=purchaseIngredientKey(item.name),unit=isSpread(item.name)&&quantity(item).unit==='упак'?'г':shoppingMeasure(quantity(item).unit);
   if(!key||!unit||(type==='weekly'&&routinePurchase.test(key)))return;
   const id=key+'|'+unit,base=productConvert(item.name,amount,quantity(item).unit,unit);
   const record=demand.get(id)||{item,key,unit,amount:0};record.amount+=base;demand.set(id,record);
@@ -110,7 +110,7 @@ function rangeDemand(from,to,type){
  }
  return [...demand.values()].filter(record=>record.amount>1e-8).map(record=>{
   const {item,key,unit}=record;
-  const stock=entries.filter(i=>state.rows[i.id]&&shoppingKey(i.name)===key&&productConvert(i.name,1,originalPlan(i,state.rows[i.id]).unit,unit)!==null);
+  const stock=entries.filter(i=>state.rows[i.id]&&purchaseIngredientKey(i.name)===key&&productConvert(i.name,1,originalPlan(i,state.rows[i.id]).unit,unit)!==null);
   const ownedAmount=stock.reduce((sum,i)=>sum+productConvert(i.name,owned(i,state.rows[i.id]),originalPlan(i,state.rows[i.id]).unit,unit),0);
   const required=record.amount,shortage=Math.max(0,required-ownedAmount);
   const missing=discrete.has(unit)?Math.ceil(shortage-1e-8):Math.ceil(shortage*100-1e-6)/100;
@@ -133,7 +133,7 @@ function productConvert(name,n,from,to){
  }
  return unitConversion(n,from,to);
 }
-function shoppingKey(raw){
+function purchaseIngredientKey(raw){
  if(isSpread(raw))return 'плавленый сыр';
  const clean=String(raw).toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim().replace(/^(?:сухой|сухая|сухие|сухое) /,'').replace(/ (?:сухой|сухая|сухие|сухое)$/,'');
  if(/^(?:рис|рисовая крупа)$/.test(clean))return 'рис';
@@ -155,7 +155,7 @@ function receiptText(r,unit){
  return (+r.qty)+' '+unit+(r.price===''?'':' · '+r.price+' ₽ · '+Number((+r.price*scale/+r.qty).toFixed(2))+' ₽/'+saleUnit(unit));
 }
 function recentPurchases(entry){
- return Object.entries(prepState.schedule.inventoryItems).filter(([id,i])=>id.startsWith('planned-receipt-')&&state.rows[id]?.bought&&(i.unit===entry.unit||isSpread(i.name)&&i.unit==='упак'&&entry.unit==='г')&&shoppingKey(i.name)===entry.key).map(([id])=>id).sort().reverse();
+ return Object.entries(prepState.schedule.inventoryItems).filter(([id,i])=>id.startsWith('planned-receipt-')&&state.rows[id]?.bought&&(i.unit===entry.unit||isSpread(i.name)&&i.unit==='упак'&&entry.unit==='г')&&purchaseIngredientKey(i.name)===entry.key).map(([id])=>id).sort().reverse();
 }
 function undoReceipt(id,unit){
  const next=voidReceipt(state.rows[id],unit);if(!next)return false;
