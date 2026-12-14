@@ -24,6 +24,7 @@ const shoppingTitleOverrides={
  'holiday-13':'Твёрдый сыр','holiday-14':'Драгонфрут'
 };
 function purchaseTitle(entry){
+ if(isSpread(entry.item.name))return 'Плавленый сыр';
  return shoppingTitleOverrides[entry.item.id]||entry.item.name;
 }
 function purchaseCategory(entry){
@@ -74,9 +75,9 @@ function rangeDemand(from,to,type){
  const demand=new Map();
  function add(item,amount){
   if(!item||!Number.isFinite(amount)||amount===0)return;
-  const key=shoppingKey(item.name),unit=shoppingMeasure(quantity(item).unit);
+  const key=shoppingKey(item.name),unit=isSpread(item.name)&&quantity(item).unit==='упак'?'г':shoppingMeasure(quantity(item).unit);
   if(!key||!unit||(type==='weekly'&&routinePurchase.test(key)))return;
-  const id=key+'|'+unit,base=unitConversion(amount,quantity(item).unit,unit);
+  const id=key+'|'+unit,base=productConvert(item.name,amount,quantity(item).unit,unit);
   const record=demand.get(id)||{item,key,unit,amount:0};record.amount+=base;demand.set(id,record);
  }
  for(let date=from;date<=to;date=shiftDate(date,1)){
@@ -109,8 +110,8 @@ function rangeDemand(from,to,type){
  }
  return [...demand.values()].filter(record=>record.amount>1e-8).map(record=>{
   const {item,key,unit}=record;
-  const stock=entries.filter(i=>state.rows[i.id]&&shoppingKey(i.name)===key&&unitConversion(1,originalPlan(i,state.rows[i.id]).unit,unit)!==null);
-  const ownedAmount=stock.reduce((sum,i)=>sum+unitConversion(owned(i,state.rows[i.id]),originalPlan(i,state.rows[i.id]).unit,unit),0);
+  const stock=entries.filter(i=>state.rows[i.id]&&shoppingKey(i.name)===key&&productConvert(i.name,1,originalPlan(i,state.rows[i.id]).unit,unit)!==null);
+  const ownedAmount=stock.reduce((sum,i)=>sum+productConvert(i.name,owned(i,state.rows[i.id]),originalPlan(i,state.rows[i.id]).unit,unit),0);
   const required=record.amount,shortage=Math.max(0,required-ownedAmount);
   const missing=discrete.has(unit)?Math.ceil(shortage-1e-8):Math.ceil(shortage*100-1e-6)/100;
   const supplyItem=stock.find(i=>i.id===item.id)||stock.find(i=>!i.id.startsWith('planned-receipt-'))||item;
@@ -122,7 +123,18 @@ function shoppingLabel(amount,unit){
  const abbreviations={шт:'шт.',упак:'упак.',пучок:'пуч.',банка:'бан.',головка:'гол.',пачка:'пач.',бутылка:'бут.'};
  return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(amount)+' '+(abbreviations[unit]||unit);
 }
+function isSpread(name){
+ return /^(?:плавленн?ый сыр|сыр плавленн?ый)(?: в ванночк(?:е|ах)| для тостов| без добавок| сливочный)?$/i.test(String(name).toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim());
+}
+function productConvert(name,n,from,to){
+ if(isSpread(name)){
+  const units={'упак':180,'г':1,'кг':1000};
+  if(units[from]&&units[to])return n*units[from]/units[to];
+ }
+ return unitConversion(n,from,to);
+}
 function shoppingKey(raw){
+ if(isSpread(raw))return 'плавленый сыр';
  const clean=String(raw).toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim().replace(/^(?:сухой|сухая|сухие|сухое) /,'').replace(/ (?:сухой|сухая|сухие|сухое)$/,'');
  if(/^(?:рис|рисовая крупа)$/.test(clean))return 'рис';
  if(/^(?:паста томатная|томатная паста)$/.test(clean))return 'томатная паста';
@@ -143,7 +155,7 @@ function receiptText(r,unit){
  return (+r.qty)+' '+unit+(r.price===''?'':' · '+r.price+' ₽ · '+Number((+r.price*scale/+r.qty).toFixed(2))+' ₽/'+saleUnit(unit));
 }
 function recentPurchases(entry){
- return Object.entries(prepState.schedule.inventoryItems).filter(([id,i])=>id.startsWith('planned-receipt-')&&state.rows[id]?.bought&&i.unit===entry.unit&&shoppingKey(i.name)===entry.key).map(([id])=>id).sort().reverse();
+ return Object.entries(prepState.schedule.inventoryItems).filter(([id,i])=>id.startsWith('planned-receipt-')&&state.rows[id]?.bought&&(i.unit===entry.unit||isSpread(i.name)&&i.unit==='упак'&&entry.unit==='г')&&shoppingKey(i.name)===entry.key).map(([id])=>id).sort().reverse();
 }
 function undoReceipt(id,unit){
  const next=voidReceipt(state.rows[id],unit);if(!next)return false;
@@ -161,6 +173,8 @@ function rangeProduct(entry){
  const card=el('article','purchase-line'),info=el('div','purchase-line-name');
  const name=purchaseTitle(entry);
  info.append(el('h4','',name));
+ const spread=isSpread(name)&&entry.unit==='г';
+ if(spread&&entry.missing)info.append(el('small','muted','Ванночки по 180 г × '+Math.ceil(entry.missing/180)));
  const check=el('input');check.type='checkbox';check.checked=entry.missing<1e-6;check.disabled=check.checked;
  check.addEventListener('change',()=>{
   undoRangePurchase=recordRangePurchase(entry);saveSchedule();app.querySelector('.purchase-undo')?.focus({preventScroll:true});
@@ -174,7 +188,7 @@ function rangeProduct(entry){
  const prices=el('details','purchase-prices'),unit=entry.unit,per=saleUnit(unit),history=recentPurchases(entry);
  prices.append(el('summary','','Количество и цены'),el('p','','По плану '+shoppingLabel(entry.required,unit)+' · Дома '+shoppingLabel(entry.ownedAmount,unit)));
  for(const id of history){
-  const r=state.rows[id],line=el('p','','Куплено '+receiptText(r,unit)+' ');
+  const r=state.rows[id],unit=prepState.schedule.inventoryItems[id].unit,line=el('p','','Куплено '+receiptText(r,unit)+' ');
   if(voidReceipt(r,unit))line.append(btn('Отменить покупку','chip',()=>{undoRangePurchase=null;undoReceipt(id,unit)}));
   prices.append(line);
  }
@@ -187,9 +201,9 @@ function rangeProduct(entry){
  function calc(){const n=+q.value/(per===unit?1:1000),source=byRate?rate:total,target=byRate?total:rate;target.value=n>0&&source.value!==''?(byRate?+rate.value*n:+total.value/n).toFixed(2):''}
  q.oninput=calc;total.oninput=()=>{byRate=false;calc()};rate.oninput=()=>{byRate=true;calc()};
  plan.onchange=()=>{if(plan.checkValidity()){registerStockItem(entry.supplyItem,true);(state.rows[entry.supplyItem.id]??={}).planPrice=plan.value;persist()}};
- const save=el('button','action','Записать покупку');save.type='submit';form.append(fields,save);prices.append(form);
+ const save=el('button','action','Записать покупку');save.type='submit';if(spread)form.append(btn('Взяла целые ванночки по 180 г','chip',()=>{q.value=Math.max(1,Math.ceil(entry.missing/180))*180;calc()}));form.append(fields,save);prices.append(form);
  form.onsubmit=e=>{e.preventDefault();undoRangePurchase=recordRangePurchase(entry,+q.value,total.value===''?null:+total.value);saveSchedule()};
- if(history.length)info.append(el('small','muted','Взяла '+receiptText(state.rows[history[0]],unit)));
+ if(history.length)info.append(el('small','muted','Взяла '+receiptText(state.rows[history[0]],prepState.schedule.inventoryItems[history[0]].unit)));
  card.append(info,quantity,controls,prices);return card;
 }
 function renderGroupedPurchases(entries,actions){
@@ -257,7 +271,7 @@ function renderRangeShopping(){
  const entries=rangeDemand(current.from,current.to,current.type);
  // Share the gross demand. New receipts are applied separately by both clients.
  const shared={from:current.from,to:current.to,type:current.type,stamp:shoppingStamp(prepState.schedule),items:entries.map(e=>{
-  const receipts=recentPurchases(e).reduce((n,id)=>n+homeQuantity(itemIndex.get(id),state.rows[id]),0);
+  const receipts=recentPurchases(e).reduce((n,id)=>n+productConvert(e.item.name,homeQuantity(itemIndex.get(id),state.rows[id]),prepState.schedule.inventoryItems[id].unit,e.unit),0);
   return [e.key,e.item.name,purchaseTitle(e),e.unit,e.required,Math.max(0,+(e.ownedAmount-receipts).toFixed(6)),purchaseCategory(e)];
  })};
  if(JSON.stringify(saved.shared)!==JSON.stringify(shared)&&sanitizedShopping({shared}).shared){saved.shared=shared;persist()}
