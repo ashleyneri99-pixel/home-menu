@@ -81,7 +81,42 @@ function renderHome(){
   const title=el('span','home-tile-title');title.append(icon(svg),el('strong','',name));
   button.append(title,el('span','muted',description));grid.append(button);
  }
- app.append(grid);
+ app.append(grid,telegramHomeGuide());
+}
+function telegramHomeGuide(){
+ const card=el('section','sheet planner-summary');
+ card.id='telegram';card.style.cssText='margin-top:16px;padding:clamp(16px,3vw,26px);scroll-margin-top:100px';
+ const head=el('div'),copy=el('div'),actions=el('div','planner-actions');
+ head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
+ copy.style.cssText='flex:1 1 320px;min-width:0';
+ const title=el('h3','','«К столу» в Telegram');title.style.margin='0 0 6px';
+ const info=el('p','muted','Смотри меню на сегодня, листай рецепты и отмечай покупки прямо в чате. Подключи бота один раз, чтобы сайт и Telegram работали с одним профилем.');info.style.margin='0';copy.append(title,info);
+ const setup=btn('Настроить синхронизацию','action',()=>{
+  showCloud();
+  if(!cloudSession)return;
+  const panel=telegramSettings(cloudSession.uid);
+  if(cloudDialog.contains(panel)){
+   panel.open=true;
+   panel.querySelector('summary')?.focus();
+   panel.scrollIntoView({block:'nearest'});
+  }
+ });
+ const bot=el('a','action soft','Открыть бота ↗');bot.href='https://t.me/k_stolu_menu_bot';bot.target='_blank';bot.rel='noopener noreferrer';
+ actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;max-width:100%;margin:0';
+ for(const a of [setup,bot])a.style.cssText='flex:1 1 auto;white-space:normal;text-align:center;text-decoration:none;justify-content:center';
+ actions.append(setup,bot);head.append(copy,actions);
+ const guide=el('details','row-more'),summary=el('summary','','Как подключить Telegram и проверить синхронизацию');
+ summary.style.cssText='cursor:pointer;font-weight:600;padding:8px 0';
+ const steps=el('ol');steps.style.cssText='padding-left:1.4em;max-width:75ch;line-height:1.5;margin:6px 0 12px';
+ for(const [lead,body] of [
+  ['Войди на сайт.','В «Профиле» укажи почту, с которой сохраняешь меню. Если вход уже выполнен, открой «Профиль» → «Telegram».'],
+  ['Получи личную ссылку.','Нажми «Получить ссылку для подключения», затем «Открыть бота в Telegram». Для первой привязки нужна именно эта ссылка. Не пересылай её другим.'],
+  ['Запусти бота.','В чате @k_stolu_menu_bot нажми «Старт» или «Запустить». Вернись на сайт в «Профиль» → «Telegram» и нажми «Обновить статус».'],
+  ['Подтверди аккаунт.','Убедись, что указан твой аккаунт Telegram. Выбери часовой пояс и нажми «Подключить этот аккаунт».'],
+  ['Проверь меню.','Когда появится статус «Подключён», нажми «Сегодня» в чате и сравни меню с сайтом за ту же дату. Для списка продуктов нажми «Покупки».']
+ ]){const li=el('li');li.style.marginBottom='8px';li.append(el('strong','',lead),' '+body);steps.append(li)}
+ guide.append(summary,steps,el('p','muted','Если ссылка устарела, запроси новую в профиле. Если бот показывает другой день, проверь часовой пояс в разделе Telegram и нажми «Сохранить часовой пояс».'));
+ card.append(head,guide);return card;
 }
 function registerStockItem(item,keep=false){
  if(!itemIndex.has(item.id))itemIndex.set(item.id,item);
